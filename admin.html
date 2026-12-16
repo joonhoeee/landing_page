@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Site editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--mako:#6ff2b4;--mako-d:#2fb787;--amber:#ffc27a;--rust:#e07a3f;--mar:#7a2333;--olive:#4a5530;--steel:#0f1418;--ink:#eef0ea;--muted:#a3b3ae;--line:#6ff2b440}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;min-height:100dvh;background:linear-gradient(#0f1418e8,#0f1418f5),url(/city.webp) center/cover fixed;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+h1,h2,h3{font-family:"Saira Condensed",sans-serif;line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--mako);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:24px clamp(16px,4vw,32px) 120px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.top h1{font-size:34px}
+.top a{color:var(--muted)}
+.panel{background:#0f1418d0;border:1px solid var(--line);padding:clamp(18px,3vw,28px);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%)}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=password],input[type=url],textarea{width:100%;padding:10px 12px;background:#0a0e10;border:1px solid var(--line);border-radius:0}
+input:focus,textarea:focus{border-color:var(--mako);outline:none}
+textarea{min-height:64px;resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;background:#0f1418;border:1px solid var(--line);cursor:pointer;font:600 16px "Saira Condensed",sans-serif;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--mako);background:#6ff2b414}
+.btn.main{background:var(--mako);border-color:var(--mako);color:#0a1410}
+.btn.main:hover{background:#9dffd0}
+.btn.main:disabled{opacity:.5;cursor:default}
+.btn.small{min-height:32px;padding:0 10px;font-size:14px}
+.btn.danger:hover{border-color:var(--rust);background:#e07a3f22}
+#login{max-width:420px;margin:12vh auto 0}
+#login h2{font-size:30px;margin-bottom:6px}
+#login p{color:var(--muted);margin:0 0 18px}
+#login form{display:flex;gap:8px}
+#login input{flex:1}
+.err{color:#ff9d8a;min-height:1.5em;margin-top:10px}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+nav.tabs button{min-height:40px;padding:0 14px;background:#0f1418c0;border:1px solid var(--line);cursor:pointer;font:600 17px "Saira Condensed",sans-serif}
+nav.tabs button[aria-selected=true]{background:var(--olive);border-color:#9fb36a}
+.intro{color:var(--muted);margin:0 0 18px}
+.item{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0;padding-top:0}
+.pic{display:flex;flex-direction:column;gap:6px}
+.pic .thumb{aspect-ratio:16/10;background:#0a0e10 center/cover;border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:4px}
+.pic .thumb.has{border-style:solid;color:transparent}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px 12px}
+.fields .wide{grid-column:1/-1}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;grid-column:1/-1}
+.row .grow{flex:1}
+.check{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-size:15px;margin:0;cursor:pointer}
+.check input{accent-color:var(--mako);width:18px;height:18px}
+.add{margin-top:18px}
+.empty{color:var(--muted);padding:12px 0}
+.link{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.link:first-of-type{border-top:0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0a0e10f2;border-top:1px solid var(--line);backdrop-filter:blur(6px)}
+.bar .wrap{display:flex;align-items:center;gap:16px;padding-top:14px;padding-bottom:14px}
+#status{flex:1;color:var(--muted)}
+#status.good{color:var(--mako)}
+#status.bad{color:#ff9d8a}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:640px){
+ .item{grid-template-columns:1fr}
+ .pic{flex-direction:row;align-items:center}.pic .thumb{width:120px}
+ .fields{grid-template-columns:1fr}
+ .link{grid-template-columns:1fr 1fr}.link>div:nth-child(3){grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><h1>Site editor</h1><a href="/">View site</a></div>
+
+ <section id="login" class="panel">
+  <h2>Unlock the editor</h2>
+  <p>Type the admin password you set in Vercel.</p>
+  <form id="loginForm"><label class="sr" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button class="btn main">Unlock</button></form>
+  <div class="err" id="loginErr" role="alert"></div>
+ </section>
+
+ <section id="editor" hidden>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <div class="panel" id="pane"></div>
+ </section>
+</div>
+
+<div class="bar" id="bar" hidden><div class="wrap"><span id="status" role="status">No changes yet.</span><button class="btn main" id="save" disabled>Save changes</button></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const TABS=[
+ {k:'games',name:'Games',intro:'Your favorite games on the Arcade page. Steam fills in the rest by itself.',folder:'pics'},
+ {k:'art',name:'Art',intro:'Art you love, shown in the Gallery.',folder:'pics'},
+ {k:'watch',name:'Watchlist',intro:'Movies and shows for the Cinema. Add a picture to put it behind the card.',folder:'watch'},
+ {k:'read',name:'Books',intro:'Books for the Library.',folder:'pics'},
+ {k:'listen',name:'Music',intro:'All-time favorite songs, shown under your live Spotify on the Radio page.',folder:'pics'},
+ {k:'photos',name:'Photos',intro:'Pictures for the Darkroom.',folder:'photos'},
+ {k:'links',name:'Contact',intro:'Links on the Station page. A link can start with https:// or mailto:'}
+];
+let password='',C=null,tab='games',dirty=false,saving=false;
+const uploads=new Map();   // path -> base64 data, sent on the next save
+const previews=new Map();  // path -> local preview, so new pictures show before the site updates
+
+async function api(body){
+ const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,...body})});
+ const d=await r.json().catch(()=>({error:`The server answered ${r.status}`}));
+ if(!r.ok)throw new Error(d.error||`The server answered ${r.status}`);
+ return d;
+}
+
+$('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();password=$('pw').value;$('loginErr').textContent='Checking…';
+ try{
+  C=(await api({action:'load'})).content;
+  for(const t of TABS)C[t.k]=Array.isArray(C[t.k])?C[t.k]:[];
+  $('login').hidden=true;$('editor').hidden=false;$('bar').hidden=false;renderTabs();render();
+ }catch(err){$('loginErr').textContent=err.message}
+});
+
+function setDirty(){dirty=true;$('save').disabled=false;const s=$('status');s.className='';s.textContent='You have unsaved changes.'}
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+function renderTabs(){
+ $('tabs').innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${t.k===tab}" data-k="${t.k}">${t.name} <small>(${C[t.k].length})</small></button>`).join('');
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.k;renderTabs();render()});
+
+const picUrl=p=>previews.get(p)||(p?'/'+p:'');
+const thumb=p=>p?`<div class="thumb has" style="background-image:url('${esc(picUrl(p))}')">picture</div>`:`<div class="thumb">No picture</div>`;
+const moveBtns=(i,n)=>`<button class="btn small" data-act="up" data-i="${i}" ${i===0?'disabled':''} aria-label="Move up">Up</button><button class="btn small" data-act="down" data-i="${i}" ${i===n-1?'disabled':''} aria-label="Move down">Down</button><button class="btn small danger" data-act="del" data-i="${i}">Delete</button>`;
+
+function render(){
+ const t=TABS.find(x=>x.k===tab),list=C[tab];let h=`<p class="intro">${t.intro}</p>`;
+ if(tab==='links'){
+  h+=list.length?list.map((l,i)=>`<div class="link"><div><label for="l${i}a">Name</label><input type="text" id="l${i}a" data-i="${i}" data-f="label" value="${esc(l.label)}"></div><div><label for="l${i}b">What people see</label><input type="text" id="l${i}b" data-i="${i}" data-f="text" value="${esc(l.text)}"></div><div><label for="l${i}c">Link</label><input type="text" id="l${i}c" data-i="${i}" data-f="url" value="${esc(l.url)}" placeholder="https://…"></div><div class="row">${moveBtns(i,list.length)}</div></div>`).join(''):`<p class="empty">No links yet.</p>`;
+  h+=`<button class="btn add" data-act="add">Add a link</button>`;
+ }else if(tab==='photos'){
+  h+=list.length?list.map((p,i)=>`<div class="item"><div class="pic">${thumb(p.src)}</div><div class="fields"><div class="wide"><label for="p${i}">Description (for people who can't see the picture)</label><input type="text" id="p${i}" data-i="${i}" data-f="alt" value="${esc(p.alt)}"></div><div class="row">${moveBtns(i,list.length)}</div></div></div>`).join(''):`<p class="empty">No photos yet.</p>`;
+  h+=`<label class="btn add main" style="display:inline-flex;color:#0a1410">Add photos<input type="file" accept="image/*" multiple class="sr" data-act="photos"></label>`;
+ }else{
+  h+=list.length?list.map((x,i)=>`<div class="item"><div class="pic">${thumb(x.bg)}<label class="btn small" style="margin:0;color:var(--ink)">${x.bg?'Change':'Add'} picture<input type="file" accept="image/*" class="sr" data-act="pic" data-i="${i}"></label>${x.bg?`<button class="btn small" data-act="nopic" data-i="${i}">Remove picture</button>`:''}</div>
+   <div class="fields"><div><label for="t${i}">Title</label><input type="text" id="t${i}" data-i="${i}" data-f="t" value="${esc(x.t)}"></div><div><label for="g${i}">Tag</label><input type="text" id="g${i}" data-i="${i}" data-f="tag" value="${esc(x.tag)}" placeholder="8/10"></div>
+   <div class="wide"><label for="n${i}">Note</label><textarea id="n${i}" data-i="${i}" data-f="note">${esc(x.note)}</textarea></div>
+   <div class="row"><label class="check"><input type="checkbox" data-i="${i}" data-f="fav" ${x.fav?'checked':''}>Big card</label><span class="grow"></span>${moveBtns(i,list.length)}</div></div></div>`).join(''):`<p class="empty">Nothing here yet.</p>`;
+  h+=`<button class="btn add" data-act="add">Add ${tab==='watch'?'a movie or show':tab==='read'?'a book':tab==='listen'?'a song':tab==='games'?'a game':'one'}</button>`;
+ }
+ $('pane').innerHTML=h;
+}
+
+$('pane').addEventListener('input',e=>{
+ const el=e.target,f=el.dataset.f;if(!f)return;const item=C[tab][+el.dataset.i];
+ if(f==='fav'){if(el.checked)item.fav=1;else delete item.fav}else item[f]=el.value;
+ setDirty();
+});
+$('pane').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;const list=C[tab],i=+b.dataset.i;
+ if(b.dataset.act==='add'){list.push(tab==='links'?{label:'',text:'',url:''}:{t:'',note:'',tag:''})}
+ else if(b.dataset.act==='del'){if(!confirm('Delete this one?'))return;list.splice(i,1)}
+ else if(b.dataset.act==='up'){[list[i-1],list[i]]=[list[i],list[i-1]]}
+ else if(b.dataset.act==='down'){[list[i+1],list[i]]=[list[i],list[i+1]]}
+ else if(b.dataset.act==='nopic'){delete list[i].bg}
+ setDirty();renderTabs();render();
+ if(b.dataset.act==='add'){const ins=$('pane').querySelectorAll('input[type=text]');ins[tab==='links'?ins.length-3:ins.length-2]?.focus()}
+});
+$('pane').addEventListener('change',async e=>{
+ const el=e.target;if(el.type!=='file'||!el.files.length)return;
+ const t=TABS.find(x=>x.k===tab);
+ try{
+  for(const file of el.files){
+   const p=await addPicture(file,t.folder,el.dataset.act==='pic'?C[tab][+el.dataset.i].t||file.name:file.name);
+   if(el.dataset.act==='pic')C[tab][+el.dataset.i].bg=p;else C.photos.push({src:p,alt:''});
+  }
+  setDirty();renderTabs();render();
+ }catch(err){const s=$('status');s.className='bad';s.textContent=err.message}
+});
+
+// shrink the picture in the browser to a small .webp before it is uploaded
+async function addPicture(file,folder,name){
+ const img=await createImageBitmap(file).catch(()=>{throw new Error(`Could not open ${file.name} as a picture`)});
+ const max=folder==='photos'?1600:1280,k=Math.min(1,max/img.width);
+ const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+ cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/webp',.8));
+ const ext=blob&&blob.type==='image/webp'?'webp':'jpg';
+ const out=ext==='webp'?blob:await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));
+ const slug=String(name).toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'picture';
+ const path=`${folder}/${slug}-${Math.random().toString(36).slice(2,6)}.${ext}`;
+ const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(out)});
+ uploads.set(path,data);previews.set(path,URL.createObjectURL(out));
+ return path;
+}
+
+$('save').addEventListener('click',async()=>{
+ if(saving)return;saving=true;$('save').disabled=true;const s=$('status');s.className='';s.textContent='Saving…';
+ // only send pictures that are still in use
+ const used=new Set([...['games','art','watch','read','listen'].flatMap(k=>C[k].map(x=>x.bg)),...C.photos.map(p=>p.src)]);
+ const send=[...uploads].filter(([p])=>used.has(p)).map(([path,data])=>({path,data}));
+ try{
+  const d=await api({action:'save',content:C,uploads:send});
+  C=d.content;for(const t of TABS)C[t.k]=C[t.k]||[];uploads.clear();dirty=false;
+  s.className='good';s.textContent='Saved. Your site updates in about a minute.';renderTabs();render();
+ }catch(err){s.className='bad';s.textContent=`Not saved: ${err.message}`;$('save').disabled=false}
+ saving=false;
+});
+}
+</script>
+</body>
+</html>

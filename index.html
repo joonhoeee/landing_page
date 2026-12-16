@@ -229,23 +229,15 @@ a.card.game:hover{border-color:var(--mako);box-shadow:0 0 24px #6ff2b430}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ===== Your content. Edit these lists to fill the site. ===== */
-const GAMES=[
- {t:'Final Fantasy VII Remake',note:'Favorite. The reason this whole site looks like this.',tag:'Favorite',fav:1},
- {t:'Turn-based RPGs',note:'Taking turns is the correct speed for life.',tag:'Genre'}
-];
-const ART=[{t:'Final Fantasy style art',note:'Big swords, dramatic hair, glowing everything.'}];
-const WATCH=[    // e.g. {t:'Show name',note:'one-line opinion',tag:'8/10',bg:'watch/picture.webp'}
- {t:'Avengers: Doomsday',note:'Marvel movie on my watchlist.',tag:'Watchlist',bg:'watch/avengers-doomsday.webp'}
-];
-const READ=[];    // e.g. {t:'Book title',note:'by Author',tag:'Reading'}
-const LISTEN=[];  // e.g. {t:'Song',note:'Artist',tag:'On repeat'}
-const PHOTOS=[];  // e.g. {src:'photos/sunset.jpg',alt:'Sunset from my window'}
-const LINKS=[ // [label, what to show, link]
- ['Instagram','@joonhoee','https://www.instagram.com/joonhoee/'],
- ['Email','halfbakedjoon@gmail.com','mailto:halfbakedjoon@gmail.com'],
- ['GitHub','joonhoeee','https://github.com/joonhoeee']
-];
+/* ===== Your content lives in content.json. Edit it at /admin. ===== */
+let GAMES=[],ART=[],WATCH=[],READ=[],LISTEN=[],PHOTOS=[],LINKS=[];
+const safePic=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9\/-]*\.(webp|jpe?g|png)$/.test(v)?v:'';
+const safeUrl=v=>typeof v==='string'&&/^(https?:\/\/|mailto:)/i.test(v)?v:'';
+const ready=fetch('/content.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{
+ const arr=v=>Array.isArray(v)?v:[];
+ GAMES=arr(c.games);ART=arr(c.art);WATCH=arr(c.watch);READ=arr(c.read);LISTEN=arr(c.listen);PHOTOS=arr(c.photos);
+ LINKS=arr(c.links).map(l=>[l.label,l.text,safeUrl(l.url)]);
+}).catch(()=>{});
 /* ============================================================ */
 
 // x,y = where the landmark sits in city.webp, in percent
@@ -277,8 +269,8 @@ const hi=id=>{const s=byId[id];$('iNum').textContent=s.n?`District ${s.n}`:'Cent
 document.querySelectorAll('#map [data-id]').forEach(e=>{e.addEventListener('mouseenter',()=>hi(e.dataset.id));e.addEventListener('focus',()=>hi(e.dataset.id))});
 
 /* sections */
-const cards=(arr,what,list)=>arr.length?`<div class="cards">${arr.map(x=>`<div class="card${x.fav?' fav':''}${x.bg?' bg':''}"${x.bg?` style="--bg:url('${esc(x.bg)}')"`:''}>${x.tag?`<span class="tag">${esc(x.tag)}</span>`:''}<h3>${esc(x.t)}</h3><p>${esc(x.note||'')}</p></div>`).join('')}</div>`
- :`<div class="cards">${[1,2,3].map(()=>`<div class="slot">Empty slot for a ${what}</div>`).join('')}</div><p class="hint">Nothing here yet. Add some to the <code>${list}</code> list in index.html.</p>`;
+const cards=(arr,what,list)=>arr.length?`<div class="cards">${arr.map(x=>`<div class="card${x.fav?' fav':''}${safePic(x.bg)?' bg':''}"${safePic(x.bg)?` style="--bg:url('${esc(safePic(x.bg))}')"`:''}>${x.tag?`<span class="tag">${esc(x.tag)}</span>`:''}<h3>${esc(x.t)}</h3><p>${esc(x.note||'')}</p></div>`).join('')}</div>`
+ :`<div class="cards">${[1,2,3].map(()=>`<div class="slot">Empty slot for a ${what}</div>`).join('')}</div><p class="hint">Nothing here yet.</p>`;
 const LINES=['Joonhoeee went outside. Came back in. Went back outside. Sat by the door.','Current status: clueless, but confidently.','Social battery: 12%. Please speak in turn-based format.','Favorite colors: maroon and olive green. Both are on this page, look closer.','Tried to pick between indoors and outdoors. Picked the doorway.','The reactor hums. Joonhoeee hums back, a little off key.'];
 const BODY={
  about:()=>`<div class="about"><div><p class="lead">Hi, I'm Joonhoeee. I'm chaotic, playful and a bit of a nerd, but mostly an introvert.</p><p>I like the outdoors and also dislike the outdoors. Same with indoors. I haven't decided, and I'm fine with that.</p><ul class="chips"><li>Chaotic</li><li>Playful</li><li>Nerd</li><li>Introvert</li><li>Turn-based enjoyer</li></ul>
@@ -289,8 +281,8 @@ const BODY={
  watch:()=>cards(WATCH,'show or anime','WATCH'),
  read:()=>cards(READ,'book','READ'),
  listen:()=>`<div id="music" aria-live="polite"><div class="slot">Tuning in…</div></div>`+(LISTEN.length?`<h3 class="subh">All-time favorites</h3>`+cards(LISTEN,'song','LISTEN'):''),
- photos:()=>PHOTOS.length?`<div class="photos">${PHOTOS.map(p=>`<img src="${esc(p.src)}" alt="${esc(p.alt||'')}">`).join('')}</div>`:`<div class="photos">${[1,2,3,4].map(()=>`<div class="slot">Photo slot</div>`).join('')}</div><p class="hint">Put pictures in a <code>photos</code> folder and list them in <code>PHOTOS</code>.</p>`,
- contact:()=>`<p>Slow to reply, but I read everything.</p><div class="links">${LINKS.map(([k,v,u])=>`<div><span>${esc(k)}</span><span>${u?`<a href="${esc(u)}"${u.startsWith('http')?' target="_blank" rel="noopener"':''}>${esc(v)}</a>`:v?esc(v):'Add yours in LINKS'}</span></div>`).join('')}</div>`,
+ photos:()=>PHOTOS.length?`<div class="photos">${PHOTOS.filter(p=>safePic(p.src)).map(p=>`<img src="${esc(p.src)}" alt="${esc(p.alt||'')}">`).join('')}</div>`:`<div class="photos">${[1,2,3,4].map(()=>`<div class="slot">Photo slot</div>`).join('')}</div><p class="hint">No photos yet.</p>`,
+ contact:()=>`<p>Slow to reply, but I read everything.</p><div class="links">${LINKS.map(([k,v,u])=>`<div><span>${esc(k)}</span><span>${u?`<a href="${esc(u)}"${u.startsWith('http')?' target="_blank" rel="noopener"':''}>${esc(v)}</a>`:v?esc(v):''}</span></div>`).join('')}</div>`,
  reactor:()=>`<p>It hums. It glows. It is probably fine.</p><button id="poke">Poke the reactor</button><div id="readout" aria-live="polite">Reactor idle.</div>`
 };
 // centre the banner crop on the landmark: zoom 3x, banner is 21:9, image is 1672:941
@@ -370,7 +362,7 @@ $('prev').addEventListener('click',e=>{e.preventDefault();step(-1)});
 $('next').addEventListener('click',e=>{e.preventDefault();step(1)});
 addEventListener('keydown',e=>{if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('sec').hidden){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('title').hidden){e.preventDefault();location.hash='map'}else if(e.key==='Escape'&&!$('sec').hidden)location.hash='map'});
-route();
+ready.then(route);
 }
 </script>
 </body>
