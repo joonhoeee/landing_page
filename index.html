@@ -46,8 +46,8 @@ body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1
 .back::before{content:"";border:6px solid transparent;border-right:9px solid var(--mako);border-left:0}
 .step{display:flex;gap:8px}
 .step .back{gap:10px}
-.step .r{flex-direction:row-reverse}
-.step .r::before{border-right:0;border-left:9px solid var(--mako)}
+.step .r::before{display:none}
+.step .r::after{content:"";border:6px solid transparent;border-left:9px solid var(--mako);border-right:0}
 .step .back span{color:var(--muted);font-weight:500}
 @media (max-width:640px){#sec .top b{display:none}.step .back span{display:none}}
 @keyframes inL{from{opacity:0;transform:translateX(-40px)}}
