@@ -242,16 +242,16 @@ const ready=fetch('/content.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;
 
 // x,y = where the landmark sits in city.webp, in percent
 const S=[
- {id:'about',name:'Home',title:'About me',flav:'The apartment with the plants. The lights are on.',x:30.5,y:27.5},
- {id:'games',name:'Arcade',title:'Games',flav:'Purple neon, loud machines. Turn-based, mostly.',x:45,y:27},
- {id:'art',name:'Gallery',title:'Art I love',flav:'Big banners, dramatic lighting, even more dramatic hair.',x:81.5,y:26},
- {id:'watch',name:'Cinema',title:'Watchlist',flav:'The marquee is lit. Scores are final.',x:86,y:46},
- {id:'read',name:'Library',title:'Bookshelf',flav:'Under the glass dome. Quiet floor, good lamps.',x:73,y:62},
- {id:'listen',name:'Radio',title:'On repeat',flav:'The tower with the red light. Whatever is stuck in my head.',x:52.3,y:58},
- {id:'photos',name:'Darkroom',title:'Photos',flav:'Red light inside. The outdoors, from the safety of a camera.',x:39,y:59.5},
- {id:'contact',name:'Station',title:'Contact',flav:'Trains leave whenever I reply.',x:13,y:40}
+ {id:'about',name:'Home',title:'About me',flav:'The apartment with the plants. The lights are on.',x:31,y:29},
+ {id:'games',name:'Arcade',title:'Games',flav:'Purple neon, loud machines. Turn-based, mostly.',x:48,y:28},
+ {id:'art',name:'Gallery',title:'Art I love',flav:'Big banners, dramatic lighting, even more dramatic hair.',x:78,y:31},
+ {id:'watch',name:'Cinema',title:'Watchlist',flav:'The marquee is lit. Scores are final.',x:86,y:49},
+ {id:'read',name:'Library',title:'Bookshelf',flav:'Under the glass dome. Quiet floor, good lamps.',x:70.5,y:60},
+ {id:'listen',name:'Radio',title:'On repeat',flav:'The tower with the red light. Whatever is stuck in my head.',x:51.6,y:47},
+ {id:'photos',name:'Darkroom',title:'Photos',flav:'Red light inside. The outdoors, from the safety of a camera.',x:41,y:60.5},
+ {id:'contact',name:'Station',title:'Contact',flav:'Trains leave whenever I reply.',x:30,y:45}
 ];
-const CORE={id:'reactor',name:'Reactor',title:'The reactor',flav:'It hums and glows green. Do not poke it.',x:62.5,y:22};
+const CORE={id:'reactor',name:'Reactor',title:'The reactor',flav:'It hums and glows green. Do not poke it.',x:62,y:21};
 const ALL=[...S,CORE];
 const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
 
