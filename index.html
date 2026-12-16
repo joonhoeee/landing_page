@@ -44,6 +44,17 @@ body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1
 .back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;background:#0f1418b0;border:1px solid var(--line);color:var(--ink);text-decoration:none;font:600 16px "Saira Condensed",sans-serif}
 .back:hover{border-color:var(--mako);background:#6ff2b414}
 .back::before{content:"";border:6px solid transparent;border-right:9px solid var(--mako);border-left:0}
+.step{display:flex;gap:8px}
+.step .back{gap:10px}
+.step .r{flex-direction:row-reverse}
+.step .r::before{border-right:0;border-left:9px solid var(--mako)}
+.step .back span{color:var(--muted);font-weight:500}
+@media (max-width:640px){#sec .top b{display:none}.step .back span{display:none}}
+@keyframes inL{from{opacity:0;transform:translateX(-40px)}}
+@keyframes inR{from{opacity:0;transform:translateX(40px)}}
+.sheet.inL{animation:inL .28s ease-out}
+.sheet.inR{animation:inR .28s ease-out}
+@media (prefers-reduced-motion:reduce){.sheet.inL,.sheet.inR{animation:none}}
 
 /* map */
 .mapwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:clamp(16px,2.5vw,32px);align-items:start;max-width:1500px;margin:0 auto;padding:0 clamp(16px,3vw,40px) 40px}
@@ -205,7 +216,7 @@ a.card.game:hover{border-color:var(--mako);box-shadow:0 0 24px #6ff2b430}
 </section>
 
 <section class="view" id="sec" hidden>
-  <div class="top"><a class="back" href="#map">Map</a><b>Joonhoeee</b></div>
+  <div class="top"><a class="back" href="#map">Map</a><b>Joonhoeee</b><nav class="step" aria-label="Next and previous place"><a class="back" id="prev" href="#"></a><a class="back r" id="next" href="#"></a></nav></div>
   <article class="sheet panel" id="sheet"></article>
 </section>
 
@@ -277,11 +288,14 @@ const BODY={
 // centre the banner crop on the landmark: zoom 3x, banner is 21:9, image is 1672:941
 // box = banner size, img = image size, both relative to banner width
 const crop=(p,box,img)=>Math.max(0,Math.min(100,(.5*box-p*img)/(box-img)*100));
+let dir=0; // -1 = came from "previous", 1 = came from "next", for the slide-in
 function renderSec(id){
  const s=byId[id],i=S.findIndex(x=>x.id===id),prev=S[(i+S.length-1)%S.length]||S[S.length-1],next=S[(i+1)%S.length]||S[0];
  const bx=crop(s.x/100,1,3),by=crop(s.y/100,.3,3*941/1672);
  $('sheet').innerHTML=`<div class="banner" role="img" aria-label="Close-up of the ${esc(s.name.toLowerCase())}" style="background-position:${bx}% ${by}%"></div><div class="inner"><header><div><small>${s.n?`District ${s.n}, ${esc(s.name)}`:'Center of the city'}</small><h2>${esc(s.title)}</h2></div><p>${esc(s.flav)}</p></header>${BODY[id]()}
-  <nav class="foot" aria-label="Places"><a href="#${prev.id}">Previous: ${esc(prev.name)}</a><a href="#${next.id}">Next: ${esc(next.name)}</a></nav></div>`;
+  <nav class="foot" aria-label="More places"><a href="#${prev.id}">Previous: ${esc(prev.name)}</a><a href="#${next.id}">Next: ${esc(next.name)}</a></nav></div>`;
+ for(const[el,t]of[[$('prev'),prev],[$('next'),next]]){el.href='#'+t.id;el.innerHTML=`<span>${el.id==='prev'?'Previous':'Next'}</span> ${esc(t.name)}`;el.title=`${el.id==='prev'?'Previous':'Next'}: ${t.name} (${el.id==='prev'?'left':'right'} arrow key)`}
+ const sh=$('sheet');sh.classList.remove('inL','inR');if(dir){void sh.offsetWidth;sh.classList.add(dir<0?'inL':'inR')}dir=0;
  const p=$('poke');if(p){let k=0;p.addEventListener('click',()=>{$('readout').textContent=LINES[k++%LINES.length]})}
  if(id==='games')loadSteam();
  if(id==='listen')loadMusic();
@@ -343,6 +357,10 @@ function show(v){['title','map','sec'].forEach(x=>$(x).hidden=x!==v);document.bo
 function route(){const h=location.hash.slice(1);if(h==='map')show('map');else if(byId[h]){renderSec(h);show('sec');scrollTo(0,0)}else show('title')}
 addEventListener('hashchange',route);
 $('go').addEventListener('click',()=>{location.hash='map'});
+function step(d){if($('sec').hidden)return;dir=d;location.hash=$(d<0?'prev':'next').getAttribute('href')}
+$('prev').addEventListener('click',e=>{e.preventDefault();step(-1)});
+$('next').addEventListener('click',e=>{e.preventDefault();step(1)});
+addEventListener('keydown',e=>{if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('sec').hidden){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('title').hidden){e.preventDefault();location.hash='map'}else if(e.key==='Escape'&&!$('sec').hidden)location.hash='map'});
 route();
 }
