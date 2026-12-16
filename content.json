@@ -1,20 +1,50 @@
 {
  "games": [
-  {"t": "Final Fantasy VII Remake", "note": "Favorite. The reason this whole site looks like this.", "tag": "Favorite", "fav": 1},
-  {"t": "Turn-based RPGs", "note": "Taking turns is the correct speed for life.", "tag": "Genre"}
+  {
+   "t": "Final Fantasy VII Remake",
+   "note": "Favorite. The reason this whole site looks like this.",
+   "tag": "Favorite",
+   "fav": 1
+  },
+  {
+   "t": "Turn-based RPGs",
+   "note": "Taking turns is the correct speed for life.",
+   "tag": "Genre"
+  }
  ],
  "art": [
-  {"t": "Final Fantasy style art", "note": "Big swords, dramatic hair, glowing everything."}
+  {
+   "t": "Final Fantasy style art",
+   "note": "Big swords, dramatic hair, glowing everything.",
+   "bg": "pics/final-fantasy-style-art-w7ed.webp"
+  }
  ],
  "watch": [
-  {"t": "Avengers: Doomsday", "note": "Marvel movie on my watchlist.", "tag": "Watchlist", "bg": "watch/avengers-doomsday.webp"}
+  {
+   "t": "Avengers: Doomsday",
+   "note": "Marvel movie on my watchlist.",
+   "tag": "Watchlist",
+   "bg": "watch/avengers-doomsday.webp"
+  }
  ],
  "read": [],
  "listen": [],
  "photos": [],
  "links": [
-  {"label": "Instagram", "text": "@joonhoee", "url": "https://www.instagram.com/joonhoee/"},
-  {"label": "Email", "text": "halfbakedjoon@gmail.com", "url": "mailto:halfbakedjoon@gmail.com"},
-  {"label": "GitHub", "text": "joonhoeee", "url": "https://github.com/joonhoeee"}
+  {
+   "label": "Instagram",
+   "text": "@joonhoee",
+   "url": "https://www.instagram.com/joonhoee/"
+  },
+  {
+   "label": "Email",
+   "text": "halfbakedjoon@gmail.com",
+   "url": "mailto:halfbakedjoon@gmail.com"
+  },
+  {
+   "label": "GitHub",
+   "text": "joonhoeee",
+   "url": "https://github.com/joonhoeee"
+  }
  ]
 }
