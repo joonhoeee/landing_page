@@ -102,6 +102,20 @@ body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1
 .card .tag{position:absolute;right:14px;top:14px;padding:1px 10px;background:var(--olive);font:600 14px "Saira Condensed",sans-serif}
 .card.fav{grid-column:span 2;background:linear-gradient(135deg,#1c2a22,#0f1418);border-color:var(--mako)}
 .subh{font-size:28px;margin:34px 0 14px;color:var(--mako)}
+#steam>.slot{min-height:80px}
+.steamcard{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px;padding:16px 20px;background:linear-gradient(135deg,#1c2a22,#0f1418);border:1px solid var(--mako);color:var(--ink);text-decoration:none}
+.steamcard img{width:72px;height:72px;border:2px solid var(--mako)}
+.steamcard b{display:block;font:700 30px "Saira Condensed",sans-serif;line-height:1.1}
+.st{font-size:15px;color:var(--muted)}
+.st::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#6b7570;vertical-align:1px}
+.st.on::before{background:#57b8ff}.st.in::before{background:var(--mako);box-shadow:0 0 8px var(--mako)}
+.steamcard dl{display:flex;gap:28px;margin:0 0 0 auto}
+.steamcard dt{font-size:14px;color:var(--muted)}
+.steamcard dd{margin:0;font:700 34px "Saira Condensed",sans-serif;color:var(--amber);line-height:1}
+.now{display:flex;align-items:center;gap:16px;margin-top:12px;padding:10px;background:#0b1a14;border:1px solid var(--line);border-left:4px solid var(--mako)}
+.now img{width:160px;aspect-ratio:460/215;object-fit:cover}
+.now small{display:block;color:var(--mako);font:600 15px "Saira Condensed",sans-serif}
+.now b{font:700 26px "Saira Condensed",sans-serif}
 a.card.game{display:block;padding:0 0 16px;color:var(--ink);text-decoration:none;overflow:hidden}
 a.card.game img{display:block;width:100%;aspect-ratio:460/215;object-fit:cover;margin-bottom:12px}
 a.card.game h3,a.card.game p{padding:0 16px}
@@ -209,7 +223,7 @@ const BODY={
  about:()=>`<div class="about"><div><p class="lead">Hi, I'm Joonhoeee. I'm chaotic, playful and a bit of a nerd, but mostly an introvert.</p><p>I like the outdoors and also dislike the outdoors. Same with indoors. I haven't decided, and I'm fine with that.</p><ul class="chips"><li>Chaotic</li><li>Playful</li><li>Nerd</li><li>Introvert</li><li>Turn-based enjoyer</li></ul>
   <div class="vs"><h3>Where I stand</h3>${['Outdoors','Indoors'].map(n=>`<div class="bar2"><span>${n}: love</span><div><i style="width:50%"></i><i style="width:50%"></i></div><span>hate</span></div>`).join('')}</div></div>
   <div><blockquote class="motto">i am very clueless person<cite>My official motto</cite></blockquote></div></div>`,
- games:()=>cards(GAMES,'game','GAMES')+`<h3 class="subh">Recently played on Steam</h3><div id="steam" class="cards" aria-live="polite"><div class="slot">Checking Steam…</div></div>`,
+ games:()=>`<div id="steam" aria-live="polite"><div class="slot">Checking Steam…</div></div><h3 class="subh">Favorites</h3>`+cards(GAMES,'game','GAMES'),
  art:()=>cards(ART,'piece of art','ART')+(ART.length<3?`<div class="cards" style="margin-top:14px">${[1,2].map(()=>`<div class="slot">Add an artwork you love</div>`).join('')}</div>`:''),
  watch:()=>cards(WATCH,'show or anime','WATCH'),
  read:()=>cards(READ,'book','READ'),
@@ -236,9 +250,14 @@ async function loadSteam(){
  const box=$('steam');if(!box)return;
  try{
   steamCache=steamCache||await fetch('/api/steam').then(r=>{if(!r.ok)throw 0;return r.json()});
-  const g=steamCache.games||[];
-  box.innerHTML=g.length?g.map(x=>`<a class="card game" href="${esc(x.link)}" target="_blank" rel="noopener"><img src="${esc(x.cover)}" alt="" loading="lazy"><h3>${esc(x.name)}</h3><p>${esc(x.recentHours)} h in the last 2 weeks, ${esc(x.totalHours)} h total</p></a>`).join('')
-   :`<div class="slot">No Steam games in the last 2 weeks. Touching grass, apparently.</div>`;
+  const d=steamCache,p=d.profile,st=d.stats;
+  const card=(x,line)=>`<a class="card game" href="${esc(x.link)}" target="_blank" rel="noopener"><img src="${esc(x.cover)}" alt="" loading="lazy"><h3>${esc(x.name)}</h3><p>${line(x)}</p></a>`;
+  let h='';
+  if(p)h+=`<a class="steamcard" href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.avatar)}" alt=""><div><b>${esc(p.name)}</b><span class="st ${p.nowPlaying?'in':p.status==='Offline'?'off':'on'}">${p.nowPlaying?'In game':esc(p.status)}</span></div>${st?`<dl><div><dt>Games owned</dt><dd>${esc(st.gamesOwned)}</dd></div><div><dt>Hours played</dt><dd>${esc(st.totalHours.toLocaleString())}</dd></div></dl>`:''}</a>`;
+  if(p&&p.nowPlaying)h+=`<div class="now">${p.nowPlaying.cover?`<img src="${esc(p.nowPlaying.cover)}" alt="">`:''}<div><small>Playing right now</small><b>${esc(p.nowPlaying.name)}</b></div></div>`;
+  h+=`<h3 class="subh">Recently played</h3>`+(d.recent.length?`<div class="cards">${d.recent.map(x=>card(x,g=>`${esc(g.recentHours)} h in the last 2 weeks`)).join('')}</div>`:`<div class="slot">Nothing in the last 2 weeks. Touching grass, apparently.</div>`);
+  if(d.mostPlayed.length)h+=`<h3 class="subh">Most played of all time</h3><div class="cards">${d.mostPlayed.map(x=>card(x,g=>`${esc(g.totalHours.toLocaleString())} h total`)).join('')}</div>`;
+  box.innerHTML=h;
  }catch(e){box.innerHTML=`<div class="slot">Steam games show up here on the live site.</div>`}
 }
 
