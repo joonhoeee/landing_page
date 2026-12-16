@@ -180,6 +180,8 @@ a.card.game:hover{border-color:var(--mako);box-shadow:0 0 24px #6ff2b430}
 .links div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
 .links span:first-child{font:600 19px "Saira Condensed",sans-serif;color:var(--mako)}
 .links span:last-child{color:var(--muted)}
+.links a{color:var(--ink);text-decoration-color:var(--mako);text-underline-offset:3px;overflow-wrap:anywhere}
+.links a:hover{color:var(--mako)}
 #poke{min-height:48px;padding:0 22px;background:linear-gradient(90deg,#6ff2b440,#6ff2b410);border:1px solid var(--mako);font:600 19px "Saira Condensed",sans-serif;cursor:pointer}
 #readout{margin-top:18px;padding:18px 20px;min-height:4em;background:#0b1a14;border:1px solid var(--line);font-size:20px;color:#d7fbe9}
 
@@ -237,7 +239,11 @@ const WATCH=[    // e.g. {t:'Show name',note:'one-line opinion',tag:'8/10'}
 const READ=[];    // e.g. {t:'Book title',note:'by Author',tag:'Reading'}
 const LISTEN=[];  // e.g. {t:'Song',note:'Artist',tag:'On repeat'}
 const PHOTOS=[];  // e.g. {src:'photos/sunset.jpg',alt:'Sunset from my window'}
-const LINKS=[['Instagram',''],['Email',''],['GitHub','']]; // put your handle or address in the second spot
+const LINKS=[ // [label, what to show, link]
+ ['Instagram','@joonhoee','https://www.instagram.com/joonhoee/'],
+ ['Email','halfbakedjoon@gmail.com','mailto:halfbakedjoon@gmail.com'],
+ ['GitHub','joonhoeee','https://github.com/joonhoeee']
+];
 /* ============================================================ */
 
 // x,y = where the landmark sits in city.webp, in percent
@@ -282,7 +288,7 @@ const BODY={
  read:()=>cards(READ,'book','READ'),
  listen:()=>`<div id="music" aria-live="polite"><div class="slot">Tuning in…</div></div>`+(LISTEN.length?`<h3 class="subh">All-time favorites</h3>`+cards(LISTEN,'song','LISTEN'):''),
  photos:()=>PHOTOS.length?`<div class="photos">${PHOTOS.map(p=>`<img src="${esc(p.src)}" alt="${esc(p.alt||'')}">`).join('')}</div>`:`<div class="photos">${[1,2,3,4].map(()=>`<div class="slot">Photo slot</div>`).join('')}</div><p class="hint">Put pictures in a <code>photos</code> folder and list them in <code>PHOTOS</code>.</p>`,
- contact:()=>`<p>Slow to reply, but I read everything.</p><div class="links">${LINKS.map(([k,v])=>`<div><span>${esc(k)}</span><span>${v?esc(v):'Add yours in LINKS'}</span></div>`).join('')}</div>`,
+ contact:()=>`<p>Slow to reply, but I read everything.</p><div class="links">${LINKS.map(([k,v,u])=>`<div><span>${esc(k)}</span><span>${u?`<a href="${esc(u)}"${u.startsWith('http')?' target="_blank" rel="noopener"':''}>${esc(v)}</a>`:v?esc(v):'Add yours in LINKS'}</span></div>`).join('')}</div>`,
  reactor:()=>`<p>It hums. It glows. It is probably fine.</p><button id="poke">Poke the reactor</button><div id="readout" aria-live="polite">Reactor idle.</div>`
 };
 // centre the banner crop on the landmark: zoom 3x, banner is 21:9, image is 1672:941
