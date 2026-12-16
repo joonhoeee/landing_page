@@ -111,6 +111,8 @@ body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1
 .card h3{font-size:26px;margin-bottom:6px;padding-right:70px}
 .card p{margin:0;color:var(--muted)}
 .card .tag{position:absolute;right:14px;top:14px;padding:1px 10px;background:var(--olive);font:600 14px "Saira Condensed",sans-serif}
+.card.bg{display:flex;flex-direction:column;justify-content:flex-end;min-height:170px;background:linear-gradient(transparent 15%,#0f1418f2 85%),var(--bg) center 35%/cover}
+.card.bg p{color:var(--ink);opacity:.85}
 .card.fav{grid-column:span 2;background:linear-gradient(135deg,#1c2a22,#0f1418);border-color:var(--mako)}
 .subh{font-size:28px;margin:34px 0 14px;color:var(--mako)}
 #steam>.slot{min-height:80px}
@@ -233,8 +235,8 @@ const GAMES=[
  {t:'Turn-based RPGs',note:'Taking turns is the correct speed for life.',tag:'Genre'}
 ];
 const ART=[{t:'Final Fantasy style art',note:'Big swords, dramatic hair, glowing everything.'}];
-const WATCH=[    // e.g. {t:'Show name',note:'one-line opinion',tag:'8/10'}
- {t:'Avengers: Doomsday',note:'Marvel movie on my watchlist.',tag:'Watchlist'}
+const WATCH=[    // e.g. {t:'Show name',note:'one-line opinion',tag:'8/10',bg:'watch/picture.webp'}
+ {t:'Avengers: Doomsday',note:'Marvel movie on my watchlist.',tag:'Watchlist',bg:'watch/avengers-doomsday.webp'}
 ];
 const READ=[];    // e.g. {t:'Book title',note:'by Author',tag:'Reading'}
 const LISTEN=[];  // e.g. {t:'Song',note:'Artist',tag:'On repeat'}
@@ -275,7 +277,7 @@ const hi=id=>{const s=byId[id];$('iNum').textContent=s.n?`District ${s.n}`:'Cent
 document.querySelectorAll('#map [data-id]').forEach(e=>{e.addEventListener('mouseenter',()=>hi(e.dataset.id));e.addEventListener('focus',()=>hi(e.dataset.id))});
 
 /* sections */
-const cards=(arr,what,list)=>arr.length?`<div class="cards">${arr.map(x=>`<div class="card${x.fav?' fav':''}">${x.tag?`<span class="tag">${esc(x.tag)}</span>`:''}<h3>${esc(x.t)}</h3><p>${esc(x.note||'')}</p></div>`).join('')}</div>`
+const cards=(arr,what,list)=>arr.length?`<div class="cards">${arr.map(x=>`<div class="card${x.fav?' fav':''}${x.bg?' bg':''}"${x.bg?` style="--bg:url('${esc(x.bg)}')"`:''}>${x.tag?`<span class="tag">${esc(x.tag)}</span>`:''}<h3>${esc(x.t)}</h3><p>${esc(x.note||'')}</p></div>`).join('')}</div>`
  :`<div class="cards">${[1,2,3].map(()=>`<div class="slot">Empty slot for a ${what}</div>`).join('')}</div><p class="hint">Nothing here yet. Add some to the <code>${list}</code> list in index.html.</p>`;
 const LINES=['Joonhoeee went outside. Came back in. Went back outside. Sat by the door.','Current status: clueless, but confidently.','Social battery: 12%. Please speak in turn-based format.','Favorite colors: maroon and olive green. Both are on this page, look closer.','Tried to pick between indoors and outdoors. Picked the doorway.','The reactor hums. Joonhoeee hums back, a little off key.'];
 const BODY={
