@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joonhoeee</title>
+<meta name="claude:search" content="A personal homepage styled after a cinematic sci-fi JRPG, set over a painted industrial city at sunset with a glowing green reactor tower. Visitors press start, then click glowing markers on landmarks in the city, an apartment, arcade, gallery, cinema, library, radio tower, darkroom and train, to open sections about the owner, games, art, a watchlist, books, music, photos and contact. Dark glass menus with green glow and maroon and olive accents.">
+<link rel="preload" as="image" href="city.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--steel:#0f1418;--mako:#6ff2b4;--mako-d:#2fb787;--amber:#ffc27a;--rust:#e07a3f;--mar:#7a2333;--olive:#4a5530;--ink:#eef0ea;--muted:#a3b3ae;--line:#6ff2b440}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--steel);color:var(--ink);font:17px/1.6 "Barlow",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+p{margin:0 0 12px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--mako);outline-offset:3px}
+[hidden]{display:none!important}
+
+/* background */
+#bg{position:fixed;inset:0;z-index:0;background:#120e1c url(city.webp) center/cover no-repeat;transition:filter .6s,transform .8s}
+body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1.04)}
+#motes{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.mote{animation:rise linear infinite}
+@keyframes rise{from{transform:translateY(0);opacity:0}15%{opacity:.9}to{transform:translateY(-380px);opacity:0}}
+.view{position:relative;z-index:1;min-height:100dvh}
+
+/* title screen */
+#title{display:grid;align-content:end;padding:0 clamp(20px,6vw,90px) clamp(40px,9vh,100px);background:linear-gradient(20deg,#0b0a12f2 0,#0b0a12b0 30%,transparent 60%)}
+#title h1{font-size:clamp(64px,13vw,176px);letter-spacing:-.01em;color:#f6f2ea;text-shadow:0 0 40px #6ff2b440,0 4px 0 #0008}
+#title .tag{font-size:clamp(18px,2.2vw,24px);color:#e6dccd;margin:4px 0 30px;max-width:30em;text-shadow:0 2px 8px #000}
+.start{display:inline-flex;align-items:center;gap:14px;min-height:48px;padding:0 26px 0 20px;background:linear-gradient(90deg,#6ff2b438,#0b0a1280);border:1px solid var(--mako);border-left-width:4px;font:600 20px "Saira Condensed",sans-serif;cursor:pointer;justify-self:start}
+.start::before{content:"";width:10px;height:10px;background:var(--mako);transform:rotate(45deg);box-shadow:0 0 10px var(--mako)}
+.start span{color:var(--muted);font:500 14px "Barlow",sans-serif}
+.blink{animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{opacity:.55}}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(16px,4vw,40px)}
+.top b{font:700 24px "Saira Condensed",sans-serif}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;background:#0f1418b0;border:1px solid var(--line);color:var(--ink);text-decoration:none;font:600 16px "Saira Condensed",sans-serif}
+.back:hover{border-color:var(--mako);background:#6ff2b414}
+.back::before{content:"";border:6px solid transparent;border-right:9px solid var(--mako);border-left:0}
+
+/* map */
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:clamp(16px,2.5vw,32px);align-items:start;max-width:1500px;margin:0 auto;padding:0 clamp(16px,3vw,40px) 40px}
+.stage{position:relative;width:min(100%,calc((100dvh - 110px)*1.777));aspect-ratio:1672/941;margin:0 auto;background:url(city.webp) center/100% 100% no-repeat;box-shadow:0 0 0 1px var(--line),0 30px 80px #000c}
+.pin{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;text-decoration:none;color:var(--ink)}
+.pin i{width:16px;height:16px;background:var(--mako);transform:rotate(45deg);border:2px solid #0b1a14;box-shadow:0 0 0 2px #6ff2b4a0,0 0 18px var(--mako)}
+.pin::after{content:"";position:absolute;inset:6px;border:2px solid var(--mako);border-radius:50%;animation:ring 2.4s ease-out infinite;opacity:0}
+@keyframes ring{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.pin b{position:absolute;left:50%;bottom:100%;translate:-50% 0;white-space:nowrap;padding:2px 12px;background:#0b0f12e6;border:1px solid var(--mako);font:600 17px "Saira Condensed",sans-serif;opacity:0;transition:opacity .15s;pointer-events:none}
+.pin:hover b,.pin:focus-visible b,.pin.on b{opacity:1}
+.pin:hover i,.pin.on i{background:#fff}
+.pin:focus-visible{outline:none}
+.pin.core i{background:#d9ffec;width:20px;height:20px}
+.panel{background:linear-gradient(160deg,#18242ad9,#0e1418f0);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+.info{padding:20px 22px 12px}
+.info small{color:var(--mako);font:600 15px "Saira Condensed",sans-serif}
+.info h2{font-size:36px;margin:2px 0 8px}
+.info p{color:var(--muted);min-height:3.2em;margin:0}
+.list{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--line)}
+.list a{display:grid;grid-template-columns:2em minmax(0,1fr) auto;align-items:center;min-height:44px;padding:0 20px 0 16px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+.list a span:first-child{color:#7f8f8a;font:600 15px "Saira Condensed",sans-serif}
+.list a span:last-child{color:var(--muted);font-size:14px}
+.list a:hover,.list a:focus-visible,.list a.on{background:linear-gradient(90deg,#6ff2b42a,transparent);border-left-color:var(--mako);outline:none}
+
+/* sections */
+#sec .sheet{max-width:1000px;margin:0 auto 48px;padding:0 0 clamp(22px,4vw,44px)}
+.banner{aspect-ratio:10/3;width:100%;background:url(city.webp) no-repeat;background-size:300% auto;position:relative}
+.banner::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#0e1418)}
+.inner{padding:0 clamp(22px,4vw,44px)}
+.sheet header{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-top:-56px;padding-bottom:18px;margin-bottom:26px;border-bottom:1px solid var(--line)}
+.sheet header small{display:block;color:var(--mako);font:600 17px "Saira Condensed",sans-serif;margin-bottom:4px}
+.sheet header h2{font-size:clamp(44px,7vw,72px);text-shadow:0 2px 16px #000}
+.sheet header p{margin:0;color:var(--muted);max-width:26em}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:34px;padding-top:18px;border-top:1px solid var(--line)}
+.foot a{min-height:44px;display:inline-flex;align-items:center;color:var(--muted);text-decoration:none;font:600 17px "Saira Condensed",sans-serif}
+.foot a:hover{color:var(--mako)}
+
+.about{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.lead{font-size:22px;line-height:1.45}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.chips li{padding:4px 14px;border:1px solid var(--line);background:#6ff2b412;font:600 17px "Saira Condensed",sans-serif}
+.motto{margin:0;padding:22px 24px;background:linear-gradient(135deg,var(--mar),#4a1420);border-left:4px solid var(--amber);font:600 clamp(28px,3.6vw,40px)/1.1 "Saira Condensed",sans-serif}
+.motto cite{display:block;margin-top:10px;font:400 14px "Barlow",sans-serif;font-style:normal;color:#e8c9c0}
+.vs{margin-top:22px;display:grid;gap:14px}
+.vs h3{font-size:22px;margin-bottom:4px}
+.bar2{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
+.bar2 div{display:flex;height:10px;background:#0006}
+.bar2 i{background:var(--mako-d)}
+.bar2 i+i{background:var(--rust)}
+.bar2 span:last-child{text-align:right}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{position:relative;padding:18px 20px;background:#0f1418a0;border:1px solid var(--line)}
+.card h3{font-size:26px;margin-bottom:6px;padding-right:70px}
+.card p{margin:0;color:var(--muted)}
+.card .tag{position:absolute;right:14px;top:14px;padding:1px 10px;background:var(--olive);font:600 14px "Saira Condensed",sans-serif}
+.card.fav{grid-column:span 2;background:linear-gradient(135deg,#1c2a22,#0f1418);border-color:var(--mako)}
+.subh{font-size:28px;margin:34px 0 14px;color:var(--mako)}
+a.card.game{display:block;padding:0 0 16px;color:var(--ink);text-decoration:none;overflow:hidden}
+a.card.game img{display:block;width:100%;aspect-ratio:460/215;object-fit:cover;margin-bottom:12px}
+a.card.game h3,a.card.game p{padding:0 16px}
+a.card.game h3{font-size:22px;padding-right:16px}
+a.card.game:hover{border-color:var(--mako);box-shadow:0 0 24px #6ff2b430}
+.slot{display:grid;place-items:center;min-height:120px;padding:18px;border:1px dashed #a3b3ae60;color:#8f9e99;text-align:center;font-size:15px}
+.hint{margin-top:16px;font-size:14px;color:#8f9e99}
+.hint code{color:var(--amber)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.photos .slot,.photos img{aspect-ratio:4/5;width:100%;object-fit:cover}
+.links div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.links span:first-child{font:600 19px "Saira Condensed",sans-serif;color:var(--mako)}
+.links span:last-child{color:var(--muted)}
+#poke{min-height:48px;padding:0 22px;background:linear-gradient(90deg,#6ff2b440,#6ff2b410);border:1px solid var(--mako);font:600 19px "Saira Condensed",sans-serif;cursor:pointer}
+#readout{margin-top:18px;padding:18px 20px;min-height:4em;background:#0b1a14;border:1px solid var(--line);font-size:20px;color:#d7fbe9}
+
+@media(max-width:900px){
+ .mapwrap{grid-template-columns:minmax(0,1fr)}
+ .stage{width:100%}
+ .pin b{display:none}
+ .about{grid-template-columns:minmax(0,1fr)}
+ .card.fav{grid-column:auto}
+ .sheet header{margin-top:-30px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="t">
+<div id="bg" role="img" aria-label="A painted industrial city at sunset with a glowing green reactor tower"></div>
+<svg id="motes" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+
+<section class="view" id="title" aria-label="Title screen">
+  <h1>Joonhoeee</h1>
+  <p class="tag">Chaotic, playful, quietly nerdy. Loves and hates the outdoors equally. Same for indoors.</p>
+  <button class="start" id="go"><b class="blink">Press start</b><span>or hit Enter</span></button>
+</section>
+
+<section class="view" id="map" hidden aria-label="City map">
+  <div class="top"><a class="back" href="#">Title screen</a><b>Choose where to go</b></div>
+  <div class="mapwrap">
+    <div class="stage" id="stage" role="img" aria-label="Map of the city with a marker on each landmark"></div>
+    <div class="panel">
+      <div class="info"><small id="iNum">The city</small><h2 id="iName">Pick a place</h2><p id="iFlav">Hover a glowing marker to look around. Click to go in.</p></div>
+      <ul class="list" id="list"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="sec" hidden>
+  <div class="top"><a class="back" href="#map">Map</a><b>Joonhoeee</b></div>
+  <article class="sheet panel" id="sheet"></article>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===== Your content. Edit these lists to fill the site. ===== */
+const GAMES=[
+ {t:'Final Fantasy VII Remake',note:'Favorite. The reason this whole site looks like this.',tag:'Favorite',fav:1},
+ {t:'Turn-based RPGs',note:'Taking turns is the correct speed for life.',tag:'Genre'}
+];
+const ART=[{t:'Final Fantasy style art',note:'Big swords, dramatic hair, glowing everything.'}];
+const WATCH=[];   // e.g. {t:'Show name',note:'one-line opinion',tag:'8/10'}
+const READ=[];    // e.g. {t:'Book title',note:'by Author',tag:'Reading'}
+const LISTEN=[];  // e.g. {t:'Song',note:'Artist',tag:'On repeat'}
+const PHOTOS=[];  // e.g. {src:'photos/sunset.jpg',alt:'Sunset from my window'}
+const LINKS=[['Instagram',''],['Email',''],['GitHub','']]; // put your handle or address in the second spot
+/* ============================================================ */
+
+// x,y = where the landmark sits in city.webp, in percent
+const S=[
+ {id:'about',name:'Home',title:'About me',flav:'The apartment with the plants. The lights are on.',x:30.5,y:27.5},
+ {id:'games',name:'Arcade',title:'Games',flav:'Purple neon, loud machines. Turn-based, mostly.',x:45,y:27},
+ {id:'art',name:'Gallery',title:'Art I love',flav:'Big banners, dramatic lighting, even more dramatic hair.',x:81.5,y:26},
+ {id:'watch',name:'Cinema',title:'Watchlist',flav:'The marquee is lit. Scores are final.',x:86,y:46},
+ {id:'read',name:'Library',title:'Bookshelf',flav:'Under the glass dome. Quiet floor, good lamps.',x:73,y:62},
+ {id:'listen',name:'Radio',title:'On repeat',flav:'The tower with the red light. Whatever is stuck in my head.',x:52.3,y:58},
+ {id:'photos',name:'Darkroom',title:'Photos',flav:'Red light inside. The outdoors, from the safety of a camera.',x:39,y:59.5},
+ {id:'contact',name:'Station',title:'Contact',flav:'Trains leave whenever I reply.',x:13,y:40}
+];
+const CORE={id:'reactor',name:'Reactor',title:'The reactor',flav:'It hums and glows green. Do not poke it.',x:62.5,y:22};
+const ALL=[...S,CORE];
+const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
+
+/* drifting green motes */
+{
+ const r=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+ let m='';for(let i=0;i<30;i++)m+=`<circle class="mote" cx="${r(i+80)*1600}" cy="${560+r(i+90)*340}" r="${1.2+r(i+11)*2}" fill="#9dffd0" style="animation-duration:${8+r(i+12)*10}s;animation-delay:-${r(i+13)*18}s"/>`;
+ $('motes').innerHTML=m;
+}
+
+/* map pins and list */
+$('stage').innerHTML=ALL.map(s=>`<a class="pin${s===CORE?' core':''}" href="#${s.id}" data-id="${s.id}" style="left:${s.x}%;top:${s.y}%" aria-label="${s.name}: ${s.title}"><i></i><b>${s.name}</b></a>`).join('');
+$('list').innerHTML=ALL.map(s=>`<li><a href="#${s.id}" data-id="${s.id}"><span>${byId[s.id].n||'◆'}</span><span>${s.name}</span><span>${s.title}</span></a></li>`).join('');
+const hi=id=>{const s=byId[id];$('iNum').textContent=s.n?`District ${s.n}`:'Center of the city';$('iName').textContent=s.name;$('iFlav').textContent=s.flav;document.querySelectorAll('#map [data-id]').forEach(e=>e.classList.toggle('on',e.dataset.id===id))};
+document.querySelectorAll('#map [data-id]').forEach(e=>{e.addEventListener('mouseenter',()=>hi(e.dataset.id));e.addEventListener('focus',()=>hi(e.dataset.id))});
+
+/* sections */
+const cards=(arr,what,list)=>arr.length?`<div class="cards">${arr.map(x=>`<div class="card${x.fav?' fav':''}">${x.tag?`<span class="tag">${esc(x.tag)}</span>`:''}<h3>${esc(x.t)}</h3><p>${esc(x.note||'')}</p></div>`).join('')}</div>`
+ :`<div class="cards">${[1,2,3].map(()=>`<div class="slot">Empty slot for a ${what}</div>`).join('')}</div><p class="hint">Nothing here yet. Add some to the <code>${list}</code> list in index.html.</p>`;
+const LINES=['Joonhoeee went outside. Came back in. Went back outside. Sat by the door.','Current status: clueless, but confidently.','Social battery: 12%. Please speak in turn-based format.','Favorite colors: maroon and olive green. Both are on this page, look closer.','Tried to pick between indoors and outdoors. Picked the doorway.','The reactor hums. Joonhoeee hums back, a little off key.'];
+const BODY={
+ about:()=>`<div class="about"><div><p class="lead">Hi, I'm Joonhoeee. I'm chaotic, playful and a bit of a nerd, but mostly an introvert.</p><p>I like the outdoors and also dislike the outdoors. Same with indoors. I haven't decided, and I'm fine with that.</p><ul class="chips"><li>Chaotic</li><li>Playful</li><li>Nerd</li><li>Introvert</li><li>Turn-based enjoyer</li></ul>
+  <div class="vs"><h3>Where I stand</h3>${['Outdoors','Indoors'].map(n=>`<div class="bar2"><span>${n}: love</span><div><i style="width:50%"></i><i style="width:50%"></i></div><span>hate</span></div>`).join('')}</div></div>
+  <div><blockquote class="motto">i am very clueless person<cite>My official motto</cite></blockquote></div></div>`,
+ games:()=>cards(GAMES,'game','GAMES')+`<h3 class="subh">Recently played on Steam</h3><div id="steam" class="cards" aria-live="polite"><div class="slot">Checking Steam…</div></div>`,
+ art:()=>cards(ART,'piece of art','ART')+(ART.length<3?`<div class="cards" style="margin-top:14px">${[1,2].map(()=>`<div class="slot">Add an artwork you love</div>`).join('')}</div>`:''),
+ watch:()=>cards(WATCH,'show or anime','WATCH'),
+ read:()=>cards(READ,'book','READ'),
+ listen:()=>cards(LISTEN,'song','LISTEN'),
+ photos:()=>PHOTOS.length?`<div class="photos">${PHOTOS.map(p=>`<img src="${esc(p.src)}" alt="${esc(p.alt||'')}">`).join('')}</div>`:`<div class="photos">${[1,2,3,4].map(()=>`<div class="slot">Photo slot</div>`).join('')}</div><p class="hint">Put pictures in a <code>photos</code> folder and list them in <code>PHOTOS</code>.</p>`,
+ contact:()=>`<p>Slow to reply, but I read everything.</p><div class="links">${LINKS.map(([k,v])=>`<div><span>${esc(k)}</span><span>${v?esc(v):'Add yours in LINKS'}</span></div>`).join('')}</div>`,
+ reactor:()=>`<p>It hums. It glows. It is probably fine.</p><button id="poke">Poke the reactor</button><div id="readout" aria-live="polite">Reactor idle.</div>`
+};
+// centre the banner crop on the landmark: zoom 3x, banner is 21:9, image is 1672:941
+// box = banner size, img = image size, both relative to banner width
+const crop=(p,box,img)=>Math.max(0,Math.min(100,(.5*box-p*img)/(box-img)*100));
+function renderSec(id){
+ const s=byId[id],i=S.findIndex(x=>x.id===id),prev=S[(i+S.length-1)%S.length]||S[S.length-1],next=S[(i+1)%S.length]||S[0];
+ const bx=crop(s.x/100,1,3),by=crop(s.y/100,.3,3*941/1672);
+ $('sheet').innerHTML=`<div class="banner" role="img" aria-label="Close-up of the ${esc(s.name.toLowerCase())}" style="background-position:${bx}% ${by}%"></div><div class="inner"><header><div><small>${s.n?`District ${s.n}, ${esc(s.name)}`:'Center of the city'}</small><h2>${esc(s.title)}</h2></div><p>${esc(s.flav)}</p></header>${BODY[id]()}
+  <nav class="foot" aria-label="Places"><a href="#${prev.id}">Previous: ${esc(prev.name)}</a><a href="#${next.id}">Next: ${esc(next.name)}</a></nav></div>`;
+ const p=$('poke');if(p){let k=0;p.addEventListener('click',()=>{$('readout').textContent=LINES[k++%LINES.length]})}
+ if(id==='games')loadSteam();
+}
+
+/* live Steam games, from api/steam.js on Vercel */
+let steamCache;
+async function loadSteam(){
+ const box=$('steam');if(!box)return;
+ try{
+  steamCache=steamCache||await fetch('/api/steam').then(r=>{if(!r.ok)throw 0;return r.json()});
+  const g=steamCache.games||[];
+  box.innerHTML=g.length?g.map(x=>`<a class="card game" href="${esc(x.link)}" target="_blank" rel="noopener"><img src="${esc(x.cover)}" alt="" loading="lazy"><h3>${esc(x.name)}</h3><p>${esc(x.recentHours)} h in the last 2 weeks, ${esc(x.totalHours)} h total</p></a>`).join('')
+   :`<div class="slot">No Steam games in the last 2 weeks. Touching grass, apparently.</div>`;
+ }catch(e){box.innerHTML=`<div class="slot">Steam games show up here on the live site.</div>`}
+}
+
+/* router */
+function show(v){['title','map','sec'].forEach(x=>$(x).hidden=x!==v);document.body.classList.toggle('t',v==='title')}
+function route(){const h=location.hash.slice(1);if(h==='map')show('map');else if(byId[h]){renderSec(h);show('sec');scrollTo(0,0)}else show('title')}
+addEventListener('hashchange',route);
+$('go').addEventListener('click',()=>{location.hash='map'});
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('title').hidden){e.preventDefault();location.hash='map'}else if(e.key==='Escape'&&!$('sec').hidden)location.hash='map'});
+route();
+}
+</script>
+</body>
+</html>

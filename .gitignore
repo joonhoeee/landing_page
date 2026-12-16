@@ -1,0 +1,5 @@
+# secret keys for local testing; never upload these
+.env
+.env.*
+.vercel
+node_modules
