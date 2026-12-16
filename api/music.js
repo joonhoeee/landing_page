@@ -34,8 +34,22 @@ export default async function handler(req, res) {
   const range = RANGES.has(req.query?.range) ? req.query.range : 'short_term';
   let token;
   try { token = await accessToken(); } catch (e) { return res.status(500).json({ error: e.message }); }
-  const get = path => fetch(API + path, { headers: { Authorization: `Bearer ${token}` } })
-    .then(r => (r.status === 200 ? r.json() : null)).catch(() => null); // 204 = nothing playing
+  // keep Spotify's reason when it refuses, so problems can be seen at /api/music
+  const problems = [];
+  const get = async path => {
+    try {
+      const r = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } });
+      if (r.status === 200) return await r.json();
+      if (r.status === 204) return null; // nothing playing right now
+      const body = await r.text();
+      let msg = body.slice(0, 200);
+      try { msg = JSON.parse(body).error?.message || msg; } catch {}
+      problems.push({ request: path.split('?')[0], status: r.status, spotifySays: msg || '(no message)' });
+    } catch (e) {
+      problems.push({ request: path.split('?')[0], status: 'network error', spotifySays: String(e.message || e) });
+    }
+    return null;
+  };
 
   const [now, recent, artists, tracks] = await Promise.all([
     get('/me/player/currently-playing'),
@@ -44,12 +58,13 @@ export default async function handler(req, res) {
     get(`/me/top/tracks?time_range=${range}&limit=5`)
   ]);
 
-  res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=600');
+  res.setHeader('Cache-Control', problems.length ? 'no-store' : 's-maxage=60, stale-while-revalidate=600');
   return res.status(200).json({
     range,
     nowPlaying: now?.is_playing && now.item?.type === 'track' ? { ...track(now.item), nowPlaying: true } : null,
     recent: (recent?.items || []).map(i => ({ ...track(i.track), playedAt: Date.parse(i.played_at) || null })),
     topArtists: (artists?.items || []).map(a => ({ name: a.name, url: a.external_urls?.spotify || null, image: pic(a.images), plays: null })),
-    topTracks: (tracks?.items || []).map(t => ({ ...track(t), plays: null }))
+    topTracks: (tracks?.items || []).map(t => ({ ...track(t), plays: null })),
+    ...(problems.length ? { problems } : {})
   });
 }
