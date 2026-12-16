@@ -103,6 +103,16 @@ body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1
 .card.fav{grid-column:span 2;background:linear-gradient(135deg,#1c2a22,#0f1418);border-color:var(--mako)}
 .subh{font-size:28px;margin:34px 0 14px;color:var(--mako)}
 #steam>.slot{min-height:80px}
+.genres{list-style:none;margin:0;padding:0;counter-reset:g;display:grid;gap:4px}
+.genres li{counter-increment:g;display:grid;grid-template-columns:2.2em minmax(7em,11em) minmax(0,1fr) 5em;align-items:center;gap:4px 14px;padding:10px 12px;background:#0f1418a0;border-left:3px solid transparent}
+.genres li:first-child{border-left-color:var(--mako);background:linear-gradient(90deg,#6ff2b41f,#0f1418a0)}
+.genres li::before{content:counter(g);font:700 26px "Saira Condensed",sans-serif;color:var(--amber);grid-row:span 2}
+.gn{font:700 22px "Saira Condensed",sans-serif}
+.gbar{height:12px;background:#0006}
+.gbar i{display:block;height:100%;background:linear-gradient(90deg,var(--mako-d),var(--mako))}
+.gh{text-align:right;font:600 19px "Saira Condensed",sans-serif;color:var(--amber)}
+.genres small{grid-column:2/-1;color:var(--muted);font-size:14px}
+@media(max-width:600px){.genres li{grid-template-columns:2em minmax(0,1fr) 4.5em}.gbar{grid-column:2/-1;grid-row:2}.genres small{grid-row:3}}
 .steamcard{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px;padding:16px 20px;background:linear-gradient(135deg,#1c2a22,#0f1418);border:1px solid var(--mako);color:var(--ink);text-decoration:none}
 .steamcard img{width:72px;height:72px;border:2px solid var(--mako)}
 .steamcard b{display:block;font:700 30px "Saira Condensed",sans-serif;line-height:1.1}
@@ -255,10 +265,24 @@ async function loadSteam(){
   let h='';
   if(p)h+=`<a class="steamcard" href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.avatar)}" alt=""><div><b>${esc(p.name)}</b><span class="st ${p.nowPlaying?'in':p.status==='Offline'?'off':'on'}">${p.nowPlaying?'In game':esc(p.status)}</span></div>${st?`<dl><div><dt>Games owned</dt><dd>${esc(st.gamesOwned)}</dd></div><div><dt>Hours played</dt><dd>${esc(st.totalHours.toLocaleString())}</dd></div></dl>`:''}</a>`;
   if(p&&p.nowPlaying)h+=`<div class="now">${p.nowPlaying.cover?`<img src="${esc(p.nowPlaying.cover)}" alt="">`:''}<div><small>Playing right now</small><b>${esc(p.nowPlaying.name)}</b></div></div>`;
-  h+=`<h3 class="subh">Recently played</h3>`+(d.recent.length?`<div class="cards">${d.recent.map(x=>card(x,g=>`${esc(g.recentHours)} h in the last 2 weeks`)).join('')}</div>`:`<div class="slot">Nothing in the last 2 weeks. Touching grass, apparently.</div>`);
+  h+=`<div id="genres"></div><h3 class="subh">Recently played</h3>`+(d.recent.length?`<div class="cards">${d.recent.map(x=>card(x,g=>`${esc(g.recentHours)} h in the last 2 weeks`)).join('')}</div>`:`<div class="slot">Nothing in the last 2 weeks. Touching grass, apparently.</div>`);
   if(d.mostPlayed.length)h+=`<h3 class="subh">Most played of all time</h3><div class="cards">${d.mostPlayed.map(x=>card(x,g=>`${esc(g.totalHours.toLocaleString())} h total`)).join('')}</div>`;
   box.innerHTML=h;
+  loadGenres();
  }catch(e){box.innerHTML=`<div class="slot">Steam games show up here on the live site.</div>`}
+}
+
+/* top 5 genres by hours, from api/steam-genres.js */
+let genreCache;
+async function loadGenres(){
+ const box=$('genres');if(!box)return;
+ box.innerHTML=`<h3 class="subh">Top 5 genres</h3><div class="slot" style="min-height:60px">Counting hours by genre…</div>`;
+ try{
+  genreCache=genreCache||await fetch('/api/steam-genres').then(r=>{if(!r.ok)throw 0;return r.json()});
+  const g=genreCache.genres||[];if(!g.length){box.innerHTML='';return}
+  const max=g[0].hours||1;
+  box.innerHTML=`<h3 class="subh">Top 5 genres</h3><ol class="genres">${g.map(x=>`<li><span class="gn">${esc(x.name)}</span><span class="gbar"><i style="width:${Math.max(4,x.hours/max*100)}%"></i></span><span class="gh">${esc(x.hours.toLocaleString())} h</span><small>${esc(x.games)} game${x.games>1?'s':''}, mostly ${esc(x.topGame)}</small></li>`).join('')}</ol><p class="hint">Hours added up across my ${esc(genreCache.basedOn)} most played games. A game can count toward more than one genre.</p>`;
+ }catch(e){box.innerHTML=''}
 }
 
 /* router */
