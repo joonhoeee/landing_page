@@ -118,11 +118,11 @@ body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1
 .periods button[aria-pressed=true]{background:linear-gradient(90deg,#6ff2b440,#6ff2b410);border-color:var(--mako)}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 28px}
 .rank{list-style:none;margin:0;padding:0;counter-reset:r;display:grid;gap:4px}
-.rank li{counter-increment:r;display:grid;grid-template-columns:1.4em 40px minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:8px 12px;background:#0f1418a0}
+.rank li{counter-increment:r;display:grid;grid-template-columns:1.4em 48px minmax(0,1fr);align-items:center;gap:4px 12px;padding:8px 12px;background:#0f1418a0}
 .rank li::before{content:counter(r);font:700 22px "Saira Condensed",sans-serif;color:var(--amber)}
 .rank li:first-child{background:linear-gradient(90deg,#6ff2b41f,#0f1418a0);box-shadow:inset 3px 0 var(--mako)}
-.rank .th{width:40px;height:40px;object-fit:cover}
-.rank.t li{grid-template-columns:1.4em minmax(0,1fr) auto}
+.rank .th{width:48px;height:48px;object-fit:cover}
+.rank.t li{grid-template-columns:1.4em minmax(0,1fr);min-height:64px}
 .rank a{color:var(--ink);text-decoration:none;font-weight:600}
 .rank a:hover{color:var(--mako)}
 .rank small{display:block;color:var(--muted);font-size:14px;font-weight:400}
@@ -285,20 +285,19 @@ function renderSec(id){
  if(id==='listen')loadMusic();
 }
 
-/* live music from Last.fm, from api/music.js on Vercel */
-const musicCache={};let period='1month';
+/* live music from Spotify, from api/music.js on Vercel */
+const musicCache={};let period='short_term';
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} days ago`};
 const art=(src,cls)=>src?`<img class="${cls||''}" src="${esc(src)}" alt="" loading="lazy">`:`<span class="noart ${cls||''}"></span>`;
 async function loadMusic(p=period,refocus){
  period=p;const box=$('music');if(!box)return;
  try{
-  const d=musicCache[p]=musicCache[p]||await fetch('/api/music?period='+p).then(r=>{if(!r.ok)throw 0;return r.json()});
+  const d=musicCache[p]=musicCache[p]||await fetch('/api/music?range='+p).then(r=>{if(!r.ok)throw 0;return r.json()});
   const last=d.nowPlaying||d.recent[0];let h='';
-  if(last)h+=`<a class="np" href="${esc(last.url)}" target="_blank" rel="noopener">${art(last.image)}<div><small>${d.nowPlaying?'Listening right now':'Last played'+(last.playedAt?', '+ago(last.playedAt):'')}</small><b>${esc(last.name)}</b><span>${esc(last.artist)}</span></div>${d.user?`<dl><div><dt>Songs played</dt><dd>${esc(d.user.scrobbles.toLocaleString())}</dd></div></dl>`:''}</a>`;
-  h+=`<div class="periods" role="group" aria-label="Time range">${[['7day','This week'],['1month','This month'],['12month','This year']].map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===p}">${l}</button>`).join('')}</div>`;
-  const max=d.topArtists[0]?.plays||1;
-  h+=`<div class="mgrid"><div><h3 class="subh">Top artists</h3>${d.topArtists.length?`<ol class="rank">${d.topArtists.map(a=>`<li>${art(a.image,'th')}<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a><span class="pl">${esc(a.plays)}</span><span class="gbar"><i style="width:${Math.max(4,a.plays/max*100)}%"></i></span></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div>
-   <div><h3 class="subh">Top songs</h3>${d.topTracks.length?`<ol class="rank t">${d.topTracks.map(t=>`<li><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}<small>${esc(t.artist)}</small></a><span class="pl">${esc(t.plays)}</span></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div></div>`;
+  if(last)h+=`<a class="np" href="${esc(last.url)}" target="_blank" rel="noopener">${art(last.image)}<div><small>${d.nowPlaying?'Listening right now':'Last played'+(last.playedAt?', '+ago(last.playedAt):'')}</small><b>${esc(last.name)}</b><span>${esc(last.artist)}</span></div></a>`;
+  h+=`<div class="periods" role="group" aria-label="Time range">${[['short_term','Last 4 weeks'],['medium_term','Last 6 months'],['long_term','Last year']].map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===p}">${l}</button>`).join('')}</div>`;
+  h+=`<div class="mgrid"><div><h3 class="subh">Top artists</h3>${d.topArtists.length?`<ol class="rank">${d.topArtists.map(a=>`<li>${art(a.image,'th')}<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div>
+   <div><h3 class="subh">Top songs</h3>${d.topTracks.length?`<ol class="rank t">${d.topTracks.map(t=>`<li><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}<small>${esc(t.artist)}</small></a></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div></div>`;
   if(d.recent.length)h+=`<h3 class="subh">Recently played</h3><ul class="recent">${d.recent.map(t=>`<li>${art(t.image)}<div><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></div><time>${t.playedAt?ago(t.playedAt):''}</time></li>`).join('')}</ul>`;
   box.innerHTML=h;
   box.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>loadMusic(b.dataset.p,true)));

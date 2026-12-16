@@ -1,59 +1,55 @@
-// Vercel serverless function: GET /api/music?period=7day|1month|12month
-// Your listening from Last.fm (connect Spotify to Last.fm so every song is recorded).
-// Needs two Environment Variables in Vercel (Project → Settings → Environment Variables):
-//   LASTFM_API_KEY – from https://www.last.fm/api/account/create (keep secret)
-//   LASTFM_USER    – your Last.fm username
+// Vercel serverless function: GET /api/music?range=short_term|medium_term|long_term
+// Your listening, straight from Spotify.
+// Needs three Environment Variables in Vercel (Project → Settings → Environment Variables):
+//   SPOTIFY_CLIENT_ID      – from your app at https://developer.spotify.com/dashboard
+//   SPOTIFY_CLIENT_SECRET  – same place (keep secret)
+//   SPOTIFY_REFRESH_TOKEN  – made once with: node scripts/spotify-token.mjs (keep secret)
+// Spotify only lets an app owner with Premium use the Web API in Development Mode.
 
-const API = 'https://ws.audioscrobbler.com/2.0/';
-const PERIODS = new Set(['7day', '1month', '12month']);
-// Last.fm returns this grey star picture when it has no real image
-const BLANK = '2a96cbd8b46e442fc41c2b86b821562f';
-const img = arr => {
-  const url = (arr || []).find(i => i.size === 'extralarge')?.['#text'] || (arr || []).at(-1)?.['#text'] || '';
-  return url && !url.includes(BLANK) ? url : null;
-};
+const RANGES = new Set(['short_term', 'medium_term', 'long_term']);
+const API = 'https://api.spotify.com/v1';
+const pic = imgs => (imgs || []).slice().sort((a, b) => (a.width || 0) - (b.width || 0)).find(i => (i.width || 300) >= 160)?.url || imgs?.[0]?.url || null;
+const track = t => t && ({
+  name: t.name,
+  artist: (t.artists || []).map(a => a.name).join(', '),
+  album: t.album?.name || '',
+  image: pic(t.album?.images),
+  url: t.external_urls?.spotify || null
+});
+
+async function accessToken() {
+  const { SPOTIFY_CLIENT_ID: id, SPOTIFY_CLIENT_SECRET: secret, SPOTIFY_REFRESH_TOKEN: refresh } = process.env;
+  if (!id || !secret || !refresh) throw new Error('SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET or SPOTIFY_REFRESH_TOKEN is not set in Vercel.');
+  const r = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: { Authorization: 'Basic ' + Buffer.from(`${id}:${secret}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refresh })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.access_token) throw new Error(`Spotify refused the refresh token (${d.error || r.status}). Make a new one with scripts/spotify-token.mjs.`);
+  return d.access_token;
+}
 
 export default async function handler(req, res) {
-  const key = process.env.LASTFM_API_KEY;
-  const user = process.env.LASTFM_USER;
-  if (!key || !user) return res.status(500).json({ error: 'LASTFM_API_KEY or LASTFM_USER is not set in Vercel.' });
-  const period = PERIODS.has(req.query?.period) ? req.query.period : '1month';
-  const call = (method, extra = '') =>
-    fetch(`${API}?method=${method}&user=${encodeURIComponent(user)}&api_key=${encodeURIComponent(key)}&format=json${extra}`)
-      .then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const range = RANGES.has(req.query?.range) ? req.query.range : 'short_term';
+  let token;
+  try { token = await accessToken(); } catch (e) { return res.status(500).json({ error: e.message }); }
+  const get = path => fetch(API + path, { headers: { Authorization: `Bearer ${token}` } })
+    .then(r => (r.status === 200 ? r.json() : null)).catch(() => null); // 204 = nothing playing
 
-  const [recent, artists, tracks, albums, info] = await Promise.all([
-    call('user.getrecenttracks', '&limit=11'),
-    call('user.gettopartists', `&period=${period}&limit=5`),
-    call('user.gettoptracks', `&period=${period}&limit=5`),
-    call('user.gettopalbums', `&period=${period}&limit=12`),
-    call('user.getinfo')
+  const [now, recent, artists, tracks] = await Promise.all([
+    get('/me/player/currently-playing'),
+    get('/me/player/recently-played?limit=10'),
+    get(`/me/top/artists?time_range=${range}&limit=5`),
+    get(`/me/top/tracks?time_range=${range}&limit=5`)
   ]);
-  if (!recent && !artists && !info) return res.status(502).json({ error: 'Could not reach Last.fm.' });
-
-  const recentList = (recent?.recenttracks?.track || []).map(t => ({
-    name: t.name,
-    artist: t.artist?.['#text'] || t.artist?.name || '',
-    album: t.album?.['#text'] || '',
-    image: img(t.image),
-    url: t.url,
-    nowPlaying: t['@attr']?.nowplaying === 'true',
-    playedAt: t.date?.uts ? Number(t.date.uts) * 1000 : null
-  }));
-  // artist pictures on Last.fm are mostly blank, so borrow the cover of that artist's top album
-  const albumArt = {};
-  for (const a of albums?.topalbums?.album || []) {
-    const name = a.artist?.name, pic = img(a.image);
-    if (name && pic && !albumArt[name]) albumArt[name] = pic;
-  }
 
   res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=600');
   return res.status(200).json({
-    period,
-    user: info?.user ? { name: info.user.name, url: info.user.url, scrobbles: Number(info.user.playcount) || 0, since: Number(info.user.registered?.unixtime) * 1000 || null } : null,
-    nowPlaying: recentList.find(t => t.nowPlaying) || null,
-    recent: recentList.filter(t => !t.nowPlaying).slice(0, 10),
-    topArtists: (artists?.topartists?.artist || []).map(a => ({ name: a.name, plays: Number(a.playcount), url: a.url, image: albumArt[a.name] || null })),
-    topTracks: (tracks?.toptracks?.track || []).map(t => ({ name: t.name, artist: t.artist?.name || '', plays: Number(t.playcount), url: t.url }))
+    range,
+    nowPlaying: now?.is_playing && now.item?.type === 'track' ? { ...track(now.item), nowPlaying: true } : null,
+    recent: (recent?.items || []).map(i => ({ ...track(i.track), playedAt: Date.parse(i.played_at) || null })),
+    topArtists: (artists?.items || []).map(a => ({ name: a.name, url: a.external_urls?.spotify || null, image: pic(a.images), plays: null })),
+    topTracks: (tracks?.items || []).map(t => ({ ...track(t), plays: null }))
   });
 }
