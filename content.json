@@ -47,5 +47,15 @@
    "text": "joonhoeee",
    "url": "https://github.com/joonhoeee"
   }
- ]
+ ],
+ "genres": {
+  "music": {
+   "mode": "auto",
+   "list": []
+  },
+  "games": {
+   "mode": "auto",
+   "list": []
+  }
+ }
 }

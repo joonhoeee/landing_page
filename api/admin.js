@@ -62,6 +62,15 @@ function clean(c) {
       return o;
     }).filter(o => o.t);
   }
+  out.genres = {};
+  for (const k of ['music', 'games']) {
+    const g = c.genres?.[k] || {};
+    out.genres[k] = {
+      mode: ['auto', 'custom', 'hidden'].includes(g.mode) ? g.mode : 'auto',
+      list: (Array.isArray(g.list) ? g.list : []).slice(0, 5)
+        .map(x => ({ name: str(x?.name, 40), note: str(x?.note, 120) })).filter(x => x.name)
+    };
+  }
   out.photos = (Array.isArray(c.photos) ? c.photos : []).slice(0, 100)
     .map(x => ({ src: pic(x?.src), alt: str(x?.alt, 200) })).filter(o => o.src);
   out.links = (Array.isArray(c.links) ? c.links : []).slice(0, 20)

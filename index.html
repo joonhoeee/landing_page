@@ -230,13 +230,14 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ===== Your content lives in content.json. Edit it at /admin. ===== */
-let GAMES=[],ART=[],WATCH=[],READ=[],LISTEN=[],PHOTOS=[],LINKS=[];
+let GAMES=[],ART=[],WATCH=[],READ=[],LISTEN=[],PHOTOS=[],LINKS=[],GENRES={};
 const safePic=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9\/-]*\.(webp|jpe?g|png)$/.test(v)?v:'';
 const safeUrl=v=>typeof v==='string'&&/^(https?:\/\/|mailto:)/i.test(v)?v:'';
 const ready=fetch('/content.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{
  const arr=v=>Array.isArray(v)?v:[];
  GAMES=arr(c.games);ART=arr(c.art);WATCH=arr(c.watch);READ=arr(c.read);LISTEN=arr(c.listen);PHOTOS=arr(c.photos);
  LINKS=arr(c.links).map(l=>[l.label,l.text,safeUrl(l.url)]);
+ GENRES=c.genres&&typeof c.genres==='object'?c.genres:{};
 }).catch(()=>{});
 /* ============================================================ */
 
@@ -343,8 +344,17 @@ async function loadSteam(){
 
 /* top 5 music genres, from api/music-genres.js (Spotify artists, genres from Deezer) */
 const mgCache={};
+// genre choice from the admin page: 'auto' (worked out), 'custom' (my own list) or 'hidden'
+function ownGenres(box,which){
+ const g=GENRES[which]||{};
+ if(g.mode==='hidden'){box.innerHTML='';return true}
+ const L=(Array.isArray(g.list)?g.list:[]).filter(x=>x&&x.name).slice(0,5);
+ if(g.mode!=='custom'||!L.length)return false;
+ box.innerHTML=`<h3 class="subh">Top 5 genres</h3><ol class="genres">${L.map((x,i)=>`<li><span class="gn">${esc(x.name)}</span><span class="gbar"><i style="width:${100-i*18}%"></i></span><span class="gh"></span><small>${esc(x.note||'')}</small></li>`).join('')}</ol>`;
+ return true;
+}
 async function loadMusicGenres(p){
- const box=$('mgenres');if(!box)return;
+ const box=$('mgenres');if(!box||ownGenres(box,'music'))return;
  box.innerHTML=`<h3 class="subh">Top 5 genres</h3><div class="slot" style="min-height:60px">Sorting artists into genres…</div>`;
  try{
   const d=mgCache[p]=mgCache[p]||await fetch('/api/music-genres?range='+p).then(r=>{if(!r.ok)throw 0;return r.json()});
@@ -358,7 +368,7 @@ async function loadMusicGenres(p){
 /* top 5 genres by hours, from api/steam-genres.js */
 let genreCache;
 async function loadGenres(){
- const box=$('genres');if(!box)return;
+ const box=$('genres');if(!box||ownGenres(box,'games'))return;
  box.innerHTML=`<h3 class="subh">Top 5 genres</h3><div class="slot" style="min-height:60px">Counting hours by genre…</div>`;
  try{
   genreCache=genreCache||await fetch('/api/steam-genres').then(r=>{if(!r.ok)throw 0;return r.json()});

@@ -57,6 +57,14 @@ nav.tabs button[aria-selected=true]{background:var(--olive);border-color:#9fb36a
 .empty{color:var(--muted);padding:12px 0}
 .link{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
 .link:first-of-type{border-top:0}
+.gsec{padding:4px 0 22px}
+.gsec+.gsec{border-top:1px solid var(--line);padding-top:22px}
+.gsec h2{font-size:26px;margin-bottom:10px}
+.gsec h2 small{color:var(--muted);font:500 16px Barlow,sans-serif}
+.modes{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:12px}
+.gprev{margin:0;padding-left:1.4em;display:grid;gap:4px}
+.gprev b{font-weight:600}
+.gprev span{color:var(--muted)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#0a0e10f2;border-top:1px solid var(--line);backdrop-filter:blur(6px)}
 .bar .wrap{display:flex;align-items:center;gap:16px;padding-top:14px;padding-bottom:14px}
 #status{flex:1;color:var(--muted)}
@@ -101,6 +109,7 @@ const TABS=[
  {k:'watch',name:'Watchlist',intro:'Movies and shows for the Cinema. Add a picture to put it behind the card.',folder:'watch'},
  {k:'read',name:'Books',intro:'Books for the Library.',folder:'pics'},
  {k:'listen',name:'Music',intro:'All-time favorite songs, shown under your live Spotify on the Radio page.',folder:'pics'},
+ {k:'genres',name:'Top genres',intro:'The top 5 genres on the Radio and Arcade pages. Keep them automatic, write your own, or hide them.'},
  {k:'photos',name:'Photos',intro:'Pictures for the Darkroom.',folder:'photos'},
  {k:'links',name:'Contact',intro:'Links on the Station page. A link can start with https:// or mailto:'}
 ];
@@ -119,16 +128,21 @@ $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();password=$('pw').value;$('loginErr').textContent='Checking…';
  try{
   C=(await api({action:'load'})).content;
-  for(const t of TABS)C[t.k]=Array.isArray(C[t.k])?C[t.k]:[];
+  fixShape();
   $('login').hidden=true;$('editor').hidden=false;$('bar').hidden=false;renderTabs();render();
  }catch(err){$('loginErr').textContent=err.message}
 });
 
+function fixShape(){
+ for(const t of TABS)if(t.k!=='genres')C[t.k]=Array.isArray(C[t.k])?C[t.k]:[];
+ C.genres=C.genres&&typeof C.genres==='object'?C.genres:{};
+ for(const k of ['music','games']){const g=C.genres[k]=C.genres[k]||{};g.mode=g.mode||'auto';g.list=Array.isArray(g.list)?g.list:[]}
+}
 function setDirty(){dirty=true;$('save').disabled=false;const s=$('status');s.className='';s.textContent='You have unsaved changes.'}
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
 function renderTabs(){
- $('tabs').innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${t.k===tab}" data-k="${t.k}">${t.name} <small>(${C[t.k].length})</small></button>`).join('');
+ $('tabs').innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${t.k===tab}" data-k="${t.k}">${t.name}${t.k==='genres'?'':` <small>(${C[t.k].length})</small>`}</button>`).join('');
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.k;renderTabs();render()});
 
@@ -136,8 +150,36 @@ const picUrl=p=>previews.get(p)||(p?'/'+p:'');
 const thumb=p=>p?`<div class="thumb has" style="background-image:url('${esc(picUrl(p))}')">picture</div>`:`<div class="thumb">No picture</div>`;
 const moveBtns=(i,n)=>`<button class="btn small" data-act="up" data-i="${i}" ${i===0?'disabled':''} aria-label="Move up">Up</button><button class="btn small" data-act="down" data-i="${i}" ${i===n-1?'disabled':''} aria-label="Move down">Down</button><button class="btn small danger" data-act="del" data-i="${i}">Delete</button>`;
 
+// the genres the site works out by itself, to preview and to copy from
+const AUTO={};
+const GKINDS=[['music','Music','Radio page','/api/music-genres?range=short_term',g=>({name:g.name,note:`Mostly ${g.topArtist}`})],['games','Games','Arcade page','/api/steam-genres',g=>({name:g.name,note:`Mostly ${g.topGame}`})]];
+function loadAuto(){
+ for(const [k,,,url,map] of GKINDS){
+  if(AUTO[k])continue;AUTO[k]='loading';
+  fetch(url).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{AUTO[k]=(d.genres||[]).slice(0,5).map(map)}).catch(()=>{AUTO[k]='failed'}).finally(()=>{if(tab==='genres')render()});
+ }
+}
+function renderGenres(){
+ loadAuto();let h='';
+ for(const [k,name,where] of GKINDS){
+  const g=C.genres[k],a=AUTO[k];
+  h+=`<div class="gsec"><h2>${name} <small>(${where})</small></h2><div class="modes" role="radiogroup" aria-label="${name} genres">${[['auto','Automatic'],['custom','My own list'],['hidden','Hide']].map(([m,l])=>`<label class="check"><input type="radio" name="gm-${k}" data-gk="${k}" data-gmode="${m}" ${g.mode===m?'checked':''}>${l}</label>`).join('')}</div>`;
+  if(g.mode==='auto'){
+   h+=`<p class="intro">${k==='music'?'Worked out from your top Spotify artists. This preview is the last 4 weeks; visitors can switch time ranges.':'Worked out from your most played Steam games.'}</p>`;
+   h+=a==='loading'||!a?`<p class="empty">Loading the automatic list…</p>`:a==='failed'||!a.length?`<p class="empty">The automatic list isn't available right now.</p>`:`<ol class="gprev">${a.map(x=>`<li><b>${esc(x.name)}</b> <span>${esc(x.note)}</span></li>`).join('')}</ol>`;
+  }else if(g.mode==='custom'){
+   h+=`<p class="intro">${k==='music'?'Your list replaces the automatic one for every time range.':'Your list replaces the automatic one.'} Up to 5.</p>`;
+   h+=g.list.length?g.list.map((x,i)=>`<div class="link"><div><label for="g${k}${i}a">Genre</label><input type="text" id="g${k}${i}a" data-gk="${k}" data-gi="${i}" data-gf="name" value="${esc(x.name)}"></div><div style="grid-column:span 2"><label for="g${k}${i}b">Small note (optional)</label><input type="text" id="g${k}${i}b" data-gk="${k}" data-gi="${i}" data-gf="note" value="${esc(x.note)}" placeholder="Mostly…"></div><div class="row"><button class="btn small" data-gact="up" data-gk="${k}" data-gi="${i}" ${i===0?'disabled':''}>Up</button><button class="btn small" data-gact="down" data-gk="${k}" data-gi="${i}" ${i===g.list.length-1?'disabled':''}>Down</button><button class="btn small danger" data-gact="del" data-gk="${k}" data-gi="${i}">Delete</button></div></div>`).join(''):`<p class="empty">No genres in your list yet.</p>`;
+   h+=`<div class="row" style="margin-top:14px">${g.list.length<5?`<button class="btn" data-gact="add" data-gk="${k}">Add a genre</button>`:''}${Array.isArray(a)&&a.length?`<button class="btn" data-gact="copy" data-gk="${k}">Start from the automatic list</button>`:''}</div>`;
+  }else h+=`<p class="intro">No genres will show on the ${where}.</p>`;
+  h+=`</div>`;
+ }
+ return h;
+}
+
 function render(){
  const t=TABS.find(x=>x.k===tab),list=C[tab];let h=`<p class="intro">${t.intro}</p>`;
+ if(tab==='genres'){$('pane').innerHTML=h+renderGenres();return}
  if(tab==='links'){
   h+=list.length?list.map((l,i)=>`<div class="link"><div><label for="l${i}a">Name</label><input type="text" id="l${i}a" data-i="${i}" data-f="label" value="${esc(l.label)}"></div><div><label for="l${i}b">What people see</label><input type="text" id="l${i}b" data-i="${i}" data-f="text" value="${esc(l.text)}"></div><div><label for="l${i}c">Link</label><input type="text" id="l${i}c" data-i="${i}" data-f="url" value="${esc(l.url)}" placeholder="https://…"></div><div class="row">${moveBtns(i,list.length)}</div></div>`).join(''):`<p class="empty">No links yet.</p>`;
   h+=`<button class="btn add" data-act="add">Add a link</button>`;
@@ -155,11 +197,26 @@ function render(){
 }
 
 $('pane').addEventListener('input',e=>{
- const el=e.target,f=el.dataset.f;if(!f)return;const item=C[tab][+el.dataset.i];
+ const el=e.target;
+ if(el.dataset.gk){const g=C.genres[el.dataset.gk];
+  if(el.dataset.gmode){g.mode=el.dataset.gmode;setDirty();render();return}
+  if(el.dataset.gf){g.list[+el.dataset.gi][el.dataset.gf]=el.value;setDirty()}
+  return}
+ const f=el.dataset.f;if(!f)return;const item=C[tab][+el.dataset.i];
  if(f==='fav'){if(el.checked)item.fav=1;else delete item.fav}else item[f]=el.value;
  setDirty();
 });
 $('pane').addEventListener('click',e=>{
+ const gb=e.target.closest('button[data-gact]');
+ if(gb){const g=C.genres[gb.dataset.gk],L=g.list,i=+gb.dataset.gi,act=gb.dataset.gact;
+  if(act==='add')L.push({name:'',note:''});
+  else if(act==='del')L.splice(i,1);
+  else if(act==='up')[L[i-1],L[i]]=[L[i],L[i-1]];
+  else if(act==='down')[L[i+1],L[i]]=[L[i],L[i+1]];
+  else if(act==='copy'){if(L.length&&!confirm('Replace your list with the automatic one?'))return;g.list=AUTO[gb.dataset.gk].map(x=>({...x}))}
+  setDirty();render();
+  if(act==='add'){const ins=$('pane').querySelectorAll(`input[data-gk="${gb.dataset.gk}"][data-gf="name"]`);ins[ins.length-1]?.focus()}
+  return}
  const b=e.target.closest('button[data-act]');if(!b)return;const list=C[tab],i=+b.dataset.i;
  if(b.dataset.act==='add'){list.push(tab==='links'?{label:'',text:'',url:''}:{t:'',note:'',tag:''})}
  else if(b.dataset.act==='del'){if(!confirm('Delete this one?'))return;list.splice(i,1)}
@@ -204,7 +261,7 @@ $('save').addEventListener('click',async()=>{
  const send=[...uploads].filter(([p])=>used.has(p)).map(([path,data])=>({path,data}));
  try{
   const d=await api({action:'save',content:C,uploads:send});
-  C=d.content;for(const t of TABS)C[t.k]=C[t.k]||[];uploads.clear();dirty=false;
+  C=d.content;fixShape();uploads.clear();dirty=false;
   s.className='good';s.textContent='Saved. Your site updates in about a minute.';renderTabs();render();
  }catch(err){s.className='bad';s.textContent=`Not saved: ${err.message}`;$('save').disabled=false}
  saving=false;
