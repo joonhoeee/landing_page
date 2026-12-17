@@ -117,6 +117,11 @@ body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1
 .subh{font-size:28px;margin:34px 0 14px;color:var(--mako)}
 #steam>.slot{min-height:80px}
 .np{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px;padding:14px;background:linear-gradient(135deg,#1c2a22,#0f1418);border:1px solid var(--mako);color:var(--ink);text-decoration:none}
+button.np{width:100%;font:inherit;text-align:left;cursor:pointer}
+button.np:hover,button.np:focus-visible{outline:none;background:linear-gradient(135deg,#25392d,#141c20);box-shadow:0 0 18px #6ff2b440}
+button.np.on{box-shadow:inset 4px 0 var(--mako)}
+button.np.on:hover,button.np.on:focus-visible{box-shadow:inset 4px 0 var(--mako),0 0 18px #6ff2b440}
+button.np>i{margin-left:auto;font-style:normal;color:var(--mako);font-size:22px;padding-right:8px}
 .np>img,.np>.noart{width:96px;height:96px;object-fit:cover}
 .np small{display:block;color:var(--mako);font:600 15px "Saira Condensed",sans-serif}
 .np b{display:block;font:700 30px/1.1 "Saira Condensed",sans-serif}
@@ -327,7 +332,7 @@ const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<6
 /* Spotify player: visitors hear 30-second previews, or whole songs if they're logged in to Spotify in that browser */
 const embed=u=>{const m=/^https:\/\/open\.spotify\.com\/(track|artist|album|playlist)\/([A-Za-z0-9]+)/.exec(u||'');return m?`https://open.spotify.com/embed/${m[1]}/${m[2]}?theme=0`:null};
 function play(u,go){const box=$('player'),src=embed(u);if(!box||!src)return;
- document.querySelectorAll('.recent [data-play],.rank [data-play]').forEach(b=>b.classList.toggle('on',b.dataset.play===u));
+ document.querySelectorAll('.np[data-play],.recent [data-play],.rank [data-play]').forEach(b=>b.classList.toggle('on',b.dataset.play===u));
  const f=box.querySelector('iframe');if(f){if(f.src!==src)f.src=src;f.dataset.u=u}
  else box.innerHTML=`<iframe title="Spotify player" data-u="${esc(u)}" src="${src}" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
  if(go)box.scrollIntoView({behavior:'smooth',block:'nearest'})}
@@ -337,7 +342,8 @@ async function loadMusic(p=period,refocus){
  try{
   const d=musicCache[p]=musicCache[p]||await fetch('/api/music?range='+p).then(r=>{if(!r.ok)throw 0;return r.json()});
   const last=d.nowPlaying||d.recent[0];let h='';
-  if(last)h+=`<a class="np" href="${esc(last.url)}" target="_blank" rel="noopener">${art(last.image)}<div><small>${d.nowPlaying?'Listening right now':'Last played'+(last.playedAt?', '+ago(last.playedAt):'')}</small><b>${esc(last.name)}</b><span>${esc(last.artist)}</span></div></a>`;
+  if(last){const inner=`${art(last.image)}<div><small>${d.nowPlaying?'Listening right now':'Last played'+(last.playedAt?', '+ago(last.playedAt):'')}</small><b>${esc(last.name)}</b><span>${esc(last.artist)}</span></div>`;
+   h+=embed(last.url)?`<button type="button" class="np" data-play="${esc(last.url)}" aria-label="Play ${esc(last.name)} by ${esc(last.artist)}">${inner}<i aria-hidden="true">▶</i></button>`:`<a class="np" href="${esc(last.url)}" target="_blank" rel="noopener">${inner}</a>`}
 
   h+=`<div class="periods" role="group" aria-label="Time range">${[['short_term','Last 4 weeks'],['medium_term','Last 6 months'],['long_term','Last year']].map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===p}">${l}</button>`).join('')}</div>`;
   h+=`<div class="mgrid"><div><h3 class="subh">Top artists</h3>${d.topArtists.length?`<ol class="rank a">${d.topArtists.map(a=>embed(a.url)?`<li><button type="button" data-play="${esc(a.url)}" aria-label="Play songs by ${esc(a.name)}">${art(a.image,'th')}<b>${esc(a.name)}</b><i aria-hidden="true">▶</i></button></li>`:`<li>${art(a.image,'th')}<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div>
