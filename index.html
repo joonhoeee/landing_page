@@ -21,8 +21,11 @@ button{font:inherit;color:inherit}
 [hidden]{display:none!important}
 
 /* background */
-#bg{position:fixed;inset:0;z-index:0;background:#120e1c url(city.webp) center/cover no-repeat;transition:filter .6s,transform .8s}
+#bg{position:fixed;inset:0;z-index:0;background:#120e1c url(city.webp) center top/cover no-repeat;transition:filter .6s,transform .8s}
 body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1.04)}
+#smoke{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;transition:opacity .4s}
+body:not(.t)>#smoke{opacity:0}
+#stage>#smoke,#stage>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #motes{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .mote{animation:rise linear infinite}
 @keyframes rise{from{transform:translateY(0);opacity:0}15%{opacity:.9}to{transform:translateY(-380px);opacity:0}}
@@ -223,11 +226,12 @@ a.card.game:hover{border-color:var(--mako);box-shadow:0 0 24px #6ff2b430}
  .card.fav{grid-column:auto}
  .sheet header{margin-top:-30px}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#stage>svg{display:none}*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="t">
 <div id="bg" role="img" aria-label="A painted industrial city at sunset with a glowing green reactor tower"></div>
+<canvas id="smoke" aria-hidden="true"></canvas>
 <svg id="motes" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
 
 <section class="view" id="title" aria-label="Title screen">
@@ -291,11 +295,203 @@ const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
  $('motes').innerHTML='<defs><radialGradient id="glow"><stop offset="0" stop-color="#eafff5"/><stop offset=".22" stop-color="#9dffd0"/><stop offset=".4" stop-color="#6ff2b4" stop-opacity=".35"/><stop offset="1" stop-color="#6ff2b4" stop-opacity="0"/></radialGradient></defs>'+m;
 }
 
+/* living city: drifting sky, sun, smoke and flickering lights over city.webp, on the title screen and on the map.
+   All positions are city.webp pixels (1672x941). VENTS: x,y,w = the opening */
+{
+ const IW=1672,IH=941,cv=$('smoke'),g=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)');
+ // n puffs, rise and wind = how far they travel, r0 to r1 = puff size, life in seconds, a = strength
+ const VENTS=[
+  {x:1035,y:19,w:15,n:60,rise:14,fall:34,wind:330,r0:9,r1:46,life:13,a:.34},
+  {x:153,y:361,w:30,n:30,rise:190,wind:34,r0:13,r1:46,life:11,a:.26},
+  {x:826,y:230,w:7,n:20,rise:120,wind:48,r0:5,r1:22,life:9,a:.26},
+  {x:1232,y:197,w:9,n:24,rise:165,wind:40,r0:6,r1:30,life:10,a:.28},
+  {x:1570,y:358,w:28,n:32,rise:240,wind:38,r0:13,r1:50,life:12,a:.28},
+  {x:1596,y:594,w:12,n:24,rise:165,wind:30,r0:8,r1:32,life:10,a:.28},
+  {x:1584,y:790,w:26,n:30,rise:200,wind:44,r0:13,r1:48,life:11,a:.28},
+  {x:422,y:268,w:5,n:18,rise:85,wind:30,r0:4,r1:18,life:9,a:.26,pale:1}, // far away by the house, so paler
+  // street chimneys and rooftop steam
+  {x:79,y:353,w:5,n:14,rise:95,wind:-22,r0:5,r1:24,life:9,a:.24,pale:1},
+  {x:104,y:351,w:4,n:12,rise:85,wind:-30,r0:4,r1:20,life:8,a:.22,pale:1},
+  {x:92,y:686,w:5,n:18,rise:105,wind:85,r0:5,r1:28,life:11,a:.26,pale:1},
+  {x:713,y:433,w:4,n:14,rise:70,wind:26,r0:4,r1:18,life:8,a:.26,pale:1},
+  {x:754,y:551,w:3,n:11,rise:45,wind:16,r0:3,r1:14,life:7,a:.24,pale:1},
+  {x:873,y:345,w:5,n:12,rise:42,wind:8,r0:4,r1:15,life:7,a:.24,pale:1},
+  {x:895,y:619,w:4,n:11,rise:50,wind:12,r0:4,r1:16,life:8,a:.22,pale:1},
+  {x:705,y:248,w:5,n:9,rise:32,wind:10,r0:3,r1:11,life:7,a:.2,pale:1},
+  {x:680,y:265,w:4,n:10,rise:42,wind:8,r0:4,r1:15,life:8,a:.22},
+  {x:1457,y:197,w:2,n:10,rise:36,wind:11,r0:2,r1:9,life:7,a:.26,pale:1},
+  {x:929,y:194,w:2,n:9,rise:30,wind:7,r0:2,r1:8,life:7,a:.22,pale:1},
+  {x:472,y:203,w:4,n:9,rise:48,wind:12,r0:4,r1:16,life:9,a:.14,pale:1},
+  {x:253,y:271,w:3,n:8,rise:32,wind:8,r0:3,r1:11,life:8,a:.16,pale:1},
+  {x:1098,y:172,w:4,n:13,rise:85,wind:42,r0:5,r1:22,life:10,a:.2},
+  // mist hanging low between the buildings
+  {x:325,y:830,w:20,n:8,rise:75,wind:8,r0:18,r1:34,life:16,a:.13,pale:1},
+  {x:550,y:842,w:20,n:8,rise:65,wind:10,r0:16,r1:30,life:15,a:.13,pale:1},
+  {x:955,y:915,w:18,n:8,rise:75,wind:6,r0:16,r1:30,life:16,a:.13},
+  {x:978,y:690,w:8,n:9,rise:95,wind:-6,r0:8,r1:24,life:12,a:.15,pale:1}
+ ];
+ // a few ragged puff shapes, in a lit green and a duller grey-green
+ const sprite=rgb=>{
+  const c=document.createElement('canvas');c.width=c.height=128;const k=c.getContext('2d');
+  for(let i=0;i<16;i++){
+   const a=Math.random()*6.283,d=Math.random()*34,x=64+Math.cos(a)*d,y=64+Math.sin(a)*d,q=10+Math.random()*18,f=k.createRadialGradient(x,y,0,x,y,q);
+   f.addColorStop(0,`rgba(${rgb},.34)`);f.addColorStop(1,`rgba(${rgb},0)`);k.fillStyle=f;k.fillRect(0,0,128,128);
+  }
+  return c;
+ };
+ const lit=[0,1,2,3].map(()=>sprite('140,255,208')),dull=[0,1,2,3].map(()=>sprite('112,168,150')),pale=[0,1,2,3].map(()=>sprite('168,186,176'));
+ const fresh=p=>{p.o=Math.random()*2-1;p.s=Math.random()*2-1;p.k=Math.random()*4|0;p.rot=Math.random()*6.283;p.spin=(Math.random()-.5)*1.6;p.v=.75+Math.random()*.5};
+ const puffs=VENTS.flatMap(v=>Array.from({length:v.n},(_,i)=>{const p={v0:v,t:i/v.n};fresh(p);return p}));
+ // small lights found in the picture: x, y, half width, half height, colour (0 warm, 1 white, 2 mako), five numbers each
+ const RAW=[1398,782,10,12,2,1301,858,14,8,2,1455,803,10,8,2,1489,549,6,12,0,326,659,8,10,2,1151,441,9,8,1,555,912,8,8,0,895,624,6,8,1,1381,515,8,9,0,390,302,10,6,2,557,658,10,6,0,1461,541,6,12,0,1344,702,8,8,0,1355,668,8,8,0,1207,586,6,6,0,337,541,10,6,0,516,276,6,10,0,142,526,9,6,2,1187,664,4,10,0,1350,478,6,8,0,341,668,6,8,2,1167,315,8,8,1,254,866,6,4,0,1552,642,4,12,1,1227,586,6,6,0,759,918,4,6,0,596,320,6,6,1,42,794,6,4,0,1110,534,7,7,1,512,900,6,6,0,1425,642,6,12,1,1020,734,6,7,0,1237,746,4,8,0,1027,700,6,10,0,212,875,6,8,0,845,387,6,4,2,1187,571,8,4,0,286,520,6,6,0,556,573,5,6,0,141,773,6,6,1,1233,658,4,8,0,243,470,8,4,0,1413,665,4,7,1,923,298,3,8,2,1226,349,9,7,1,199,569,4,10,2,411,545,6,16,1,1376,428,4,10,0,1236,724,5,6,1,352,574,6,6,0,484,478,10,6,0,1135,723,5,4,1,1078,569,8,6,0,1137,653,4,8,0,705,247,6,5,0,1159,583,6,6,0,422,264,7,8,1,1324,650,4,12,0,362,525,4,6,0,499,462,4,8,0,981,665,6,5,0,430,619,14,6,0,1491,527,8,5,0,1021,661,4,8,0,681,264,6,6,2,597,476,5,7,1,1579,681,4,4,2,1527,498,4,6,0,1145,353,8,4,2,1176,408,5,8,2,1543,504,6,6,0,173,563,8,6,2,907,318,5,8,2,512,490,8,4,0,577,481,4,6,1,655,456,4,8,0,622,345,6,6,1,73,533,5,4,0,1278,652,4,8,0,434,453,3,14,0,1136,742,6,7,0,1133,551,7,4,0,970,533,4,7,1,1427,542,8,4,0,1188,646,4,5,0,1098,643,3,7,0,1580,858,10,6,2,1129,578,4,6,0,1294,921,10,4,2,527,469,4,7,0,344,510,5,5,0,1350,640,4,4,0,345,284,8,6,1,1151,567,5,5,0,558,629,4,4,0,615,483,4,6,1,1137,683,4,4,0,1297,361,6,4,1,506,347,5,6,1,1260,582,4,5,0,1239,690,4,4,0,1458,193,4,8,2,885,563,4,5,0,301,841,5,4,0,1202,689,4,6,0,1582,816,6,4,2,449,476,4,5,0,1463,516,4,6,0,416,242,6,4,0,142,831,4,6,0,28,741,5,4,0,489,448,4,5,0,871,651,4,6,0,539,615,4,4,0,1010,585,4,5,0,322,410,8,4,0,1376,678,4,6,0,839,564,5,5,0,888,938,6,4,0,997,698,6,5,0,1246,645,4,5,0,1396,667,3,8,0,502,512,4,6,0,979,712,4,5,1,1148,293,4,6,1,1072,625,4,4,0,1188,618,4,4,0,1522,567,4,5,0,400,376,7,4,0,1396,377,5,4,1,825,314,6,4,2,1306,653,2,8,0,11,584,4,4,1,1295,450,4,5,0,320,461,6,4,0,545,473,3,4,0,406,521,4,8,0,1513,456,3,6,0,126,540,4,5,2,1272,541,6,7,0,1482,821,11,5,0,1138,634,4,4,0,570,340,4,6,1,540,393,7,4,1,1544,559,2,8,1,473,889,3,4,0,1385,339,5,3,0,333,575,8,5,0,1648,263,4,4,1,285,241,6,3,0,960,551,5,7,1,552,935,4,4,0,978,740,7,2,0,1211,719,3,5,0,1388,533,6,4,0,982,509,4,5,2,276,456,5,4,0,1356,511,4,4,0,347,445,5,4,0,1296,774,4,4,1,598,301,3,4,1,1032,615,4,4,0,254,532,8,6,0,1110,572,4,5,0,521,398,5,4,0,294,381,4,5,1,91,783,3,4,0,480,342,4,5,1,1356,456,4,6,0,1105,627,3,4,0,1197,551,4,4,0,295,556,6,4,0,1296,469,4,4,0,469,455,3,7,0,1167,359,6,4,2,1147,417,4,7,0,649,345,4,4,1,1358,370,4,5,1,1273,691,4,3,0,1017,624,6,4,1,1331,601,6,4,1,1549,669,3,4,1,411,629,6,4,0,362,317,4,6,1,265,909,4,4,0,290,405,8,4,0,467,477,5,4,0,510,579,4,4,0,1217,571,4,5,0,240,522,6,5,0,1267,937,4,6,2,773,655,4,4,1,1240,550,4,4,0,1408,507,7,4,0,531,346,3,4,1,1554,609,4,4,0,1235,632,4,4,0,1443,556,5,4,0,1231,706,6,3,1,1116,681,2,6,0,101,870,4,3,0,1252,842,6,4,2,1397,581,5,4,0,1006,537,3,5,2,539,252,4,4,0,878,623,3,6,1,363,842,3,4,0,930,248,4,6,1,1262,556,5,4,0,388,897,4,4,0,726,643,3,4,1,1314,780,4,4,0,849,623,2,6,1,690,475,4,4,1,607,661,5,4,0,843,937,5,4,0,992,484,4,4,1,1309,739,5,3,2,311,565,6,4,0,603,428,4,4,0,1199,214,6,3,2,1542,411,4,3,2,597,276,3,4,0,1416,587,6,4,1,1485,573,6,4,1,1140,381,3,5,2,40,412,3,4,0,703,303,4,4,1,1419,686,2,4,1,204,494,6,5,0,1398,429,3,4,0,1042,474,4,3,1,1018,505,4,5,2,475,430,3,4,0,747,361,3,4,1,299,305,4,3,1,130,722,3,4,0,1443,400,4,4,0,509,857,3,4,0,253,395,5,4,1];
+ const blob=(rgb,core)=>{const c=document.createElement('canvas');c.width=c.height=64;const k=c.getContext('2d'),f=k.createRadialGradient(32,32,0,32,32,32);f.addColorStop(0,`rgba(${rgb},1)`);f.addColorStop(core,`rgba(${rgb},${core>.3?.9:.4})`);f.addColorStop(1,`rgba(${rgb},0)`);k.fillStyle=f;k.fillRect(0,0,64,64);return c};
+ const GLOW=['255,190,105','225,240,235','125,255,200','255,90,215','90,225,255','255,60,50'].map(c=>blob(c,.25));
+ const lamps=[];
+ for(let i=0;i<RAW.length;i+=5){
+  const m=Math.random();
+  lamps.push({x:RAW[i],y:RAW[i+1],rx:RAW[i+2],ry:RAW[i+3],c:RAW[i+4],kind:m<.16?'faulty':m<.42?'switch':'shimmer',ph:Math.random()*60,len:9+Math.random()*16});
+ }
+ // signs and big glows placed by hand
+ const add=(kind,c,...l)=>l.forEach(([x,y,rx,ry],i)=>lamps.push({x,y,rx,ry,c,kind,i,ph:Math.random()*60,len:7+Math.random()*5}));
+ add('neon',3,[763,268,11,13],[858,268,9,13]);add('faulty',3,[783,272,10,12]);add('neon',4,[742,266,12,12],[826,284,16,20],[880,268,8,11]);
+ add('chase',0,...Array.from({length:10},(_,i)=>[1382+i*12.7,458+i*2.8,9,10]));
+ add('beacon',5,[865,432,9,9]);add('breathe',5,[680,604,20,18]);add('breathe',2,[1022,265,60,60],[1010,420,45,28],[1033,150,16,18]);
+ // the sky: the painted clouds slide sideways, fastest at the top and still at the horizon.
+ // Two copies half a cycle apart fade into each other, so the drift never jumps
+ const SKY=196,PAD=50,DRIFT=64,CYCLE=26,SUN=[284,190];
+ let sky=null,mask=null,rays=null;
+ const makeSky=()=>{
+  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
+  let k;[sky,k]=mk(IW+PAD*2,SKY);
+  k.drawImage(pic,0,0,IW,SKY,PAD,0,IW,SKY);
+  const flip=(x,w,at,y,h)=>{k.save();k.translate(PAD+at+w,y);k.scale(-1,1);k.drawImage(pic,x,y,w,h,0,0,w,h);k.restore()}; // mirrored copy
+  flip(0,PAD,-PAD,0,SKY);flip(IW-PAD,PAD,IW,0,SKY);
+  for(const[a,b,y,h]of[[994,1098,0,108],[948,1122,108,SKY-108]]){const w=(b-a)/2;flip(a-w,w,a,y,h);flip(b,w,a+w,y,h)} // paint the reactor out of the moving copy
+  [mask,k]=mk(IW,SKY); // what to rub out again: the horizon and the reactor ('destination-in' does the same but is hugely slower)
+  const f=k.createLinearGradient(0,0,0,SKY);f.addColorStop(0,'#0000');f.addColorStop(.74,'#0000');f.addColorStop(.95,'#000');f.addColorStop(1,'#000');k.fillStyle=f;k.fillRect(0,0,IW,SKY);
+  k.lineJoin='round';k.beginPath();
+  [[1002,10],[1070,10],[1074,50],[1090,66],[1103,108],[1104,168],[1116,196],[952,196],[966,166],[988,150],[964,138],[964,114],[998,98],[1000,30]].forEach(q=>k.lineTo(...q));
+  k.closePath();k.fillStyle='#000';k.fill();k.strokeStyle='#0005';for(const w of[4,8,12,16]){k.lineWidth=w;k.stroke()}
+  [rays,k]=mk(512,512);k.translate(256,256);
+  for(let i=0;i<15;i++){
+   const a=i/15*6.283+Math.random()*.25,w=.03+Math.random()*.07,l=150+Math.random()*100,q=k.createRadialGradient(0,0,10,0,0,l);
+   q.addColorStop(0,'rgba(255,196,120,.5)');q.addColorStop(1,'rgba(255,130,70,0)');k.fillStyle=q;
+   for(const m of[1,.6,.3]){k.beginPath();k.moveTo(0,0);k.arc(0,0,l,a-w*m,a+w*m);k.fill()}
+  }
+ };
+ const FIRE=blob('255,150,70',.2),CORE_SUN=blob('255,232,170',.25);
+ const drawSky=(t,z,ox)=>{
+  if(!sky)return;
+  const b=t/CYCLE%1,a=(b+.5)%1;
+  for(const[ph,al]of[[a,1],[b,1-Math.abs(2*b-1)]]){
+   const d=(ph-.5)*DRIFT;g.globalAlpha=al;
+   g.setTransform(z,0,-d/SKY*z,z,ox+(d-PAD)*z,0);g.drawImage(sky,0,0);
+  }
+  g.setTransform(z,0,0,z,ox,0);g.globalAlpha=1;
+  g.globalCompositeOperation='destination-out';g.drawImage(mask,0,0,IW,SKY+1);
+  g.save();g.beginPath();g.rect(0,0,948,SKY);g.clip();
+  // sunlight wandering over the undersides of the clouds
+  g.globalCompositeOperation='color-dodge';
+  for(let i=0;i<4;i++){
+   const x=SUN[0]+Math.sin(t*(.07+i*.023)+i*2.1)*(120+i*70),y=70+i*28+Math.sin(t*.11+i)*18,w=130+i*25,h=42;
+   g.globalAlpha=.2+.14*Math.sin(t*(.4+i*.13)+i*1.7);g.drawImage(FIRE,x-w,y-h,w*2,h*2);
+  }
+  // sun rays turning slowly both ways
+  g.globalCompositeOperation='lighter';
+  for(const[dir,al]of[[1,.3],[-1,.24]]){
+   g.globalAlpha=al*(.75+.25*Math.sin(t*.7+dir));g.setTransform(z,0,0,z,ox+SUN[0]*z,SUN[1]*z);g.rotate(dir*t*.035);g.drawImage(rays,-256,-256);
+  }
+  g.restore();
+  // the sun breathes, with a little heat shimmer
+  g.setTransform(z,0,0,z,ox,0);
+  const p=.5+.5*Math.sin(t*.8),j=Math.sin(t*7.3)*.5+Math.sin(t*11.9)*.5;
+  g.globalAlpha=.16+.16*p;let w=120+26*p,h=60+12*p;g.drawImage(FIRE,SUN[0]-w,SUN[1]-h,w*2,h*2);
+  g.globalAlpha=.5+.25*p;w=22+5*p+j;h=13+3*p-j*.6;g.drawImage(CORE_SUN,SUN[0]-w,SUN[1]-h,w*2,h*2);
+  // its light glinting on the water
+  for(let i=0;i<9;i++){const v=Math.sin(t*(1.1+i*.17)+i*2.4);if(v>0){g.globalAlpha=v*.5;g.drawImage(CORE_SUN,188+i*11+Math.sin(i*5)*4,214+(i%3)*4,20,4)}}
+ };
+ // each lamp's switched-off look: the picture itself with its bright pixels turned down, fading out at the edge
+ const pic=new Image();
+ pic.onload=()=>{
+  makeSky();
+  for(const l of lamps){
+   const w=Math.ceil(l.rx*1.7+2),h=Math.ceil(l.ry*1.7+2),c=document.createElement('canvas');c.width=w*2;c.height=h*2;
+   const k=c.getContext('2d',{willReadFrequently:true});k.drawImage(pic,l.x-w,l.y-h,w*2,h*2,0,0,w*2,h*2);
+   const im=k.getImageData(0,0,w*2,h*2),d=im.data;
+   for(let i=0,n=0;i<d.length;i+=4,n++){
+    const f=Math.min(1,58/Math.max(d[i],d[i+1],d[i+2],1)),e=Math.hypot((n%(w*2)+.5-w)/w,((n/(w*2)|0)+.5-h)/h);
+    d[i]*=f;d[i+1]*=f;d[i+2]*=f;d[i+3]=255*Math.max(0,Math.min(1,(1-e)*3));
+   }
+   k.putImageData(im,0,0);l.off=c;l.ow=w;l.oh=h;
+  }
+ };
+ pic.src='city.webp';
+ // how bright a lamp is now: 0 = as painted, down to -1 = off, up to 1 = flaring
+ const wob=(t,p)=>Math.sin(t*1.7+p)*.5+Math.sin(t*2.9+p*2.3)*.3+Math.sin(t*5.3+p*.7)*.2;
+ const buzz=(t,p)=>Math.sin(t*23+p)+Math.sin(t*37+p*3)>.2?-.85:.35;
+ const level=(l,t)=>{
+  const u=(t+l.ph)%l.len;
+  switch(l.kind){
+   case'faulty':return u<.9||(u>1.5&&u<1.8)?buzz(t,l.ph):wob(t,l.ph)*.3+.1;       // a bad tube: stutters, then holds
+   case'switch':return u<2.6?-.92*Math.min(1,u*8,(2.6-u)*8):u<2.9?.6:wob(t,l.ph)*.25; // someone turns it off and on again
+   case'neon':return u<.35?buzz(t,l.ph):.35+wob(t,l.ph)*.3;
+   case'chase':{const d=((t*4.5-l.i)%10+10)%10;return d<3?.75*(1-d/3):-.22}
+   case'beacon':return Math.sin(t*2.4)>0?Math.sin(t*2.4):-.8*Math.min(1,-Math.sin(t*2.4)*3);
+   case'breathe':return .22+Math.sin(t*.9+l.ph)*.2;
+  }
+  return wob(t,l.ph)*.55;
+ };
+ const drawLamps=(t,z,ox)=>{
+  g.setTransform(z,0,0,z,ox,0);
+  for(const l of lamps){
+   const v=level(l,t);
+   if(v<-.03){if(l.off){g.globalAlpha=Math.min(.95,-v);g.drawImage(l.off,l.x-l.ow,l.y-l.oh)}}
+   else if(v>.03){const w=l.rx*2+5,h=l.ry*2+5;g.globalAlpha=Math.min(.75,v*.7);g.drawImage(GLOW[l.c],l.x-w,l.y-h,w*2,h*2)}
+  }
+ };
+ let ease=1,slow=0,raf=0,last=0,W=0,H=0,Q=.5,onMap=false;
+ const size=()=>{ // soft shapes, so less than full resolution is plenty
+  W=onMap?cv.clientWidth:innerWidth;H=onMap?cv.clientHeight:innerHeight;Q=(onMap?1:.75)*ease;
+  cv.width=Math.ceil(W*Q);cv.height=Math.ceil(H*Q);
+ };
+ const draw=now=>{
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  slow=Math.max(0,slow+(dt>.026?1:-1));if(slow>90&&ease>.6){ease-=.2;slow=0;size()} // struggling device: draw with less detail
+  const z=Math.max(W/IW,H/IH)*Q,ox=(W*Q-IW*z)/2;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+  drawSky(now/1000,z,ox);drawLamps(now/1000,z,ox);
+  for(const p of puffs){
+   const v=p.v0;p.t+=dt/v.life*p.v;if(p.t>=1){p.t%=1;fresh(p)}
+   const t=p.t,sway=Math.sin(now/2600+t*7+v.x)*t;
+   const x=v.x+p.o*v.w*(1-t*.5)+v.wind*(v.fall?t**1.15:t**1.6)+sway*v.r1*.3+p.s*v.r1*.45*t;
+   const y=v.y-v.rise*(v.fall?Math.sin(Math.min(1,t*3)*1.571):t**.9)+(v.fall||0)*t*t+(v.fall?p.s*v.r1*.4*t:0);
+   const q=(v.r0+(v.r1-v.r0)*t**.8)*1.5*z,fade=Math.min(1,t*9)*(1-t)**1.2*v.a,glow=Math.max(0,1-t*2.2)*(v.pale?.35:1),a=p.rot+p.spin*t;
+   const c=Math.cos(a),s=Math.sin(a);
+   g.setTransform(c,s,-s,c,ox+x*z,y*z);
+   if(glow){g.globalAlpha=fade*glow;g.drawImage(lit[p.k],-q,-q,q*2,q*2)}
+   g.globalAlpha=fade*(1-glow);g.drawImage((v.pale?pale:dull)[p.k],-q,-q,q*2,q*2);
+  }
+  raf=requestAnimationFrame(draw);
+ };
+ const sync=()=>{
+  const view=document.body.dataset.view||'title',on=view!=='sec'&&!calm.matches,map=view==='map';
+  if(map!==onMap){onMap=map;map?$('stage').prepend(cv):$('bg').after(cv);if(raf)size()}
+  if(on&&!raf){size();last=performance.now();raf=requestAnimationFrame(draw)}
+  if(!on&&raf){cancelAnimationFrame(raf);raf=0}
+  if(calm.matches)cv.width=cv.width;
+ };
+ addEventListener('resize',()=>{if(raf)size()});
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+ calm.addEventListener('change',sync);
+ sync();
+}
+
 /* the cursor stirs up mako too: a trail when it moves, a small burst on click or tap */
 {
- const box=$('motes'),calm=matchMedia('(prefers-reduced-motion:reduce)'),GAP=26,MAX=90;
+ const sky=$('motes'),calm=matchMedia('(prefers-reduced-motion:reduce)'),GAP=26,MAX=90;
  let live=0,lx=null,ly=null;
- const puff=(x,y,spread)=>{
+ const puff=(e,spread)=>{
+  const x=e.clientX,y=e.clientY,box=e.target.closest?.('#stage')?$('stage').querySelector(':scope>svg'):sky; // over the map, use the map's own layer
   const m=box.getScreenCTM();
   if(!m||live>=MAX)return;
   const p=new DOMPoint(x+(Math.random()-.5)*spread,y+(Math.random()-.5)*spread).matrixTransform(m.inverse());
@@ -308,13 +504,17 @@ const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
  addEventListener('pointermove',e=>{
   if(calm.matches)return;
   if(lx!==null&&Math.hypot(e.clientX-lx,e.clientY-ly)<GAP)return;
-  lx=e.clientX;ly=e.clientY;puff(lx,ly,14);
+  lx=e.clientX;ly=e.clientY;puff(e,14);
  },{passive:true});
- addEventListener('pointerdown',e=>{if(!calm.matches)for(let i=0;i<8;i++)puff(e.clientX,e.clientY,36)},{passive:true});
+ addEventListener('pointerdown',e=>{if(!calm.matches)for(let i=0;i<8;i++)puff(e,36)},{passive:true});
 }
 
 /* map pins and list */
 $('stage').innerHTML=ALL.map(s=>`<a class="pin${s===CORE?' core':''}" href="#${s.id}" data-id="${s.id}" style="left:${s.x}%;top:${s.y}%" aria-label="${s.name}: ${s.title}"><i></i><b>${s.name}</b></a>`).join('');
+{
+ // the map gets its own drifting motes, under the pins
+ const m=$('motes').cloneNode(true);m.removeAttribute('id');m.querySelector('defs').remove();$('stage').prepend(m);
+}
 $('list').innerHTML=ALL.map(s=>`<li><a href="#${s.id}" data-id="${s.id}"><span>${byId[s.id].n||'◆'}</span><span>${s.name}</span><span>${s.title}</span></a></li>`).join('');
 const hi=id=>{const s=byId[id];$('iNum').textContent=s.n?`District ${s.n}`:'Center of the city';$('iName').textContent=s.name;$('iFlav').textContent=s.flav;document.querySelectorAll('#map [data-id]').forEach(e=>e.classList.toggle('on',e.dataset.id===id))};
 document.querySelectorAll('#map [data-id]').forEach(e=>{e.addEventListener('mouseenter',()=>hi(e.dataset.id));e.addEventListener('focus',()=>hi(e.dataset.id))});
@@ -441,7 +641,7 @@ async function loadGenres(){
 }
 
 /* router */
-function show(v){['title','map','sec'].forEach(x=>$(x).hidden=x!==v);document.body.classList.toggle('t',v==='title')}
+function show(v){['title','map','sec'].forEach(x=>$(x).hidden=x!==v);document.body.classList.toggle('t',v==='title');document.body.dataset.view=v}
 function route(){const h=location.hash.slice(1);if(h==='map')show('map');else if(byId[h]){renderSec(h);show('sec');scrollTo(0,0)}else show('title')}
 addEventListener('hashchange',route);
 $('go').addEventListener('click',()=>{location.hash='map'});
