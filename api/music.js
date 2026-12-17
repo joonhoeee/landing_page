@@ -54,16 +54,30 @@ export default async function handler(req, res) {
   const [now, recent, artists, tracks] = await Promise.all([
     get('/me/player/currently-playing'),
     get('/me/player/recently-played?limit=10'),
-    get(`/me/top/artists?time_range=${range}&limit=5`),
+    get(`/me/top/artists?time_range=${range}&limit=50`),
     get(`/me/top/tracks?time_range=${range}&limit=5`)
   ]);
+
+  // top 5 genres: every top artist votes for its genres, higher-ranked artists count more
+  const tops = artists?.items || [];
+  const tally = new Map();
+  tops.forEach((a, i) => {
+    for (const g of a.genres || []) {
+      const t = tally.get(g) || { name: g, score: 0, artists: 0, topArtist: a.name };
+      t.score += tops.length - i; t.artists += 1;
+      tally.set(g, t);
+    }
+  });
+  const topGenres = [...tally.values()].sort((a, b) => b.score - a.score || b.artists - a.artists).slice(0, 5);
 
   res.setHeader('Cache-Control', problems.length ? 'no-store' : 's-maxage=60, stale-while-revalidate=600');
   return res.status(200).json({
     range,
     nowPlaying: now?.is_playing && now.item?.type === 'track' ? { ...track(now.item), nowPlaying: true } : null,
     recent: (recent?.items || []).map(i => ({ ...track(i.track), playedAt: Date.parse(i.played_at) || null })),
-    topArtists: (artists?.items || []).map(a => ({ name: a.name, url: a.external_urls?.spotify || null, image: pic(a.images), plays: null })),
+    topGenres,
+    genresFrom: tops.length,
+    topArtists: tops.slice(0, 5).map(a => ({ name: a.name, url: a.external_urls?.spotify || null, image: pic(a.images), plays: null })),
     topTracks: (tracks?.items || []).map(t => ({ ...track(t), plays: null })),
     ...(problems.length ? { problems } : {})
   });
