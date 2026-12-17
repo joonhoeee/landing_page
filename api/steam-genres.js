@@ -31,8 +31,9 @@ export default async function handler(req, res) {
   games.forEach((g, i) => {
     for (const { description: name } of details[i]) {
       if (!name || SKIP.has(name)) continue;
-      const t = (tally[name] ||= { name, minutes: 0, games: 0, topGame: g.name });
+      const t = (tally[name] ||= { name, minutes: 0, games: 0, topGame: g.name, names: [] });
       t.minutes += g.playtime_forever;
+      if (t.names.length < 3) t.names.push(g.name); // top 3 by playtime
       t.games += 1; // games are sorted by playtime, so topGame stays the most played one
     }
   });
@@ -40,7 +41,7 @@ export default async function handler(req, res) {
   const genres = Object.values(tally)
     .sort((a, b) => b.minutes - a.minutes)
     .slice(0, 5)
-    .map(t => ({ name: t.name, hours: Math.round(t.minutes / 60), games: t.games, topGame: t.topGame }));
+    .map(t => ({ name: t.name, hours: Math.round(t.minutes / 60), games: t.games, topGame: t.topGame, names: t.names }));
 
   res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800');
   return res.status(200).json({ genres, basedOn: games.length });
