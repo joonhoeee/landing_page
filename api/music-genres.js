@@ -36,8 +36,17 @@ export default async function handler(req, res) {
   let token;
   try { token = await accessToken(); } catch (e) { return res.status(500).json({ error: e.message }); }
 
-  const top = await json(`https://api.spotify.com/v1/me/top/artists?time_range=${range}&limit=${HOW_MANY}`, { headers: { Authorization: `Bearer ${token}` } });
-  const artists = top?.items || [];
+  // Spotify sometimes says "slow down" (429) or hiccups: try up to 3 times
+  let top = null, why = '';
+  for (let tries = 0; tries < 3 && !top; tries++) {
+    const r = await fetch(`https://api.spotify.com/v1/me/top/artists?time_range=${range}&limit=${HOW_MANY}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) }).catch(e => ({ ok: false, status: String(e.name || e) }));
+    if (r.ok) { top = await r.json().catch(() => null); break; }
+    why = `Spotify answered ${r.status}`;
+    const wait = Math.min(3, Number(r.headers?.get?.('retry-after')) || 1);
+    await new Promise(ok => setTimeout(ok, wait * 1000));
+  }
+  if (!top) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: why || 'Spotify did not answer' }); }
+  const artists = top.items || [];
   const g = await json('https://api.deezer.com/genre');
   const genreNames = Object.fromEntries((g?.data || []).filter(x => x.id > 0).map(x => [x.id, NAMES[x.name] || x.name]));
   if (!artists.length || !Object.keys(genreNames).length) {
