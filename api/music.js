@@ -34,6 +34,17 @@ export default async function handler(req, res) {
   const range = RANGES.has(req.query?.range) ? req.query.range : 'short_term';
   let token;
   try { token = await accessToken(); } catch (e) { return res.status(500).json({ error: e.message }); }
+  if (req.query?.check === 'artist') { // TEMPORARY: does a single-artist lookup still carry genres?
+    const h = { Authorization: `Bearer ${token}` };
+    const top = await fetch(API + '/me/top/artists?limit=3&time_range=long_term', { headers: h }).then(r => r.json()).catch(e => ({ e: String(e) }));
+    const out = [];
+    for (const a of top.items || []) {
+      const r = await fetch(API + '/artists/' + a.id, { headers: h });
+      const d = await r.json().catch(() => ({}));
+      out.push({ name: a.name, status: r.status, keys: Object.keys(d), genres: d.genres, error: d.error });
+    }
+    return res.status(200).json({ fromTop: (top.items || []).map(a => ({ name: a.name, keys: Object.keys(a), genres: a.genres })), single: out });
+  }
   // keep Spotify's reason when it refuses, so problems can be seen at /api/music
   const problems = [];
   const get = async path => {
