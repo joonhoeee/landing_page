@@ -4,8 +4,7 @@
    "t": "Final Fantasy VII Remake",
    "note": "Favorite. The reason this whole site looks like this.",
    "tag": "Favorite",
-   "bg": "pics/final-fantasy-vii-remake-bqpv.webp",
-   "fav": 1
+   "bg": "pics/final-fantasy-vii-remake-bqpv.webp"
   },
   {
    "t": "Turn-based RPGs",
@@ -30,6 +29,16 @@
  ],
  "read": [],
  "listen": [],
+ "genres": {
+  "music": {
+   "mode": "auto",
+   "list": []
+  },
+  "games": {
+   "mode": "auto",
+   "list": []
+  }
+ },
  "photos": [],
  "links": [
   {
@@ -47,15 +56,5 @@
    "text": "joonhoeee",
    "url": "https://github.com/joonhoeee"
   }
- ],
- "genres": {
-  "music": {
-   "mode": "auto",
-   "list": []
-  },
-  "games": {
-   "mode": "auto",
-   "list": []
-  }
- }
+ ]
 }
