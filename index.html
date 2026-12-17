@@ -160,6 +160,10 @@ button.np>i{margin-left:auto;font-style:normal;color:var(--mako);font-size:22px;
 .rank small{display:block;color:var(--muted);font-size:14px;font-weight:400}
 .pl{font:600 18px "Saira Condensed",sans-serif;color:var(--amber)}
 .rank .gbar{grid-column:2/-1;height:6px}
+.rbox{max-height:min(380px,60vh);overflow-y:auto;overscroll-behavior:contain;padding:8px;background:#0b0f12b0;border:1px solid #6ff2b433;scrollbar-width:thin;scrollbar-color:var(--mako) transparent}
+.rbox::-webkit-scrollbar{width:8px}
+.rbox::-webkit-scrollbar-thumb{background:var(--mako);border-radius:4px}
+.subh .cnt{color:var(--muted);font-size:.6em;font-weight:400;margin-left:8px}
 .recent{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:6px}
 .recent li{display:block}
 .recent li>button,.recent li>.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;height:100%;padding:6px 12px 6px 6px;background:#0f1418a0;border:1px solid transparent;color:var(--ink);font:inherit;text-align:left}
@@ -349,7 +353,7 @@ async function loadMusic(p=period,refocus){
   h+=`<div class="mgrid"><div><h3 class="subh">Top artists</h3>${d.topArtists.length?`<ol class="rank a">${d.topArtists.map(a=>embed(a.url)?`<li><button type="button" data-play="${esc(a.url)}" aria-label="Play songs by ${esc(a.name)}">${art(a.image,'th')}<b>${esc(a.name)}</b><i aria-hidden="true">▶</i></button></li>`:`<li>${art(a.image,'th')}<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div>
    <div><h3 class="subh">Top songs</h3>${d.topTracks.length?`<ol class="rank t">${d.topTracks.map(t=>embed(t.url)?`<li><button type="button" data-play="${esc(t.url)}" aria-label="Play ${esc(t.name)} by ${esc(t.artist)}"><span><b>${esc(t.name)}</b><small>${esc(t.artist)}</small></span><i aria-hidden="true">▶</i></button></li>`:`<li><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}<small>${esc(t.artist)}</small></a></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div></div>`;
   h+=`<div id="mgenres"></div>`;
-  if(d.recent.length)h+=`<h3 class="subh">Recently played</h3><ul class="recent">${d.recent.map(t=>embed(t.url)?`<li><button type="button" data-play="${esc(t.url)}" aria-label="Play ${esc(t.name)} by ${esc(t.artist)}">${art(t.image)}<div><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></div><time>${t.playedAt?ago(t.playedAt):''}</time><i aria-hidden="true">▶</i></button></li>`:`<li><div class="row">${art(t.image)}<div><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></div><time>${t.playedAt?ago(t.playedAt):''}</time></div></li>`).join('')}</ul>`;
+  if(d.recent.length)h+=`<h3 class="subh">Recently played <small class="cnt">last ${d.recent.length} songs</small></h3><div class="rbox"><ul class="recent">${d.recent.map(t=>embed(t.url)?`<li><button type="button" data-play="${esc(t.url)}" aria-label="Play ${esc(t.name)} by ${esc(t.artist)}">${art(t.image)}<div><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></div><time>${t.playedAt?ago(t.playedAt):''}</time><i aria-hidden="true">▶</i></button></li>`:`<li><div class="row">${art(t.image)}<div><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></div><time>${t.playedAt?ago(t.playedAt):''}</time></div></li>`).join('')}</ul></div>`;
   box.innerHTML=h;
   box.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>loadMusic(b.dataset.p,true)));
   box.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.play,true)));

@@ -42,7 +42,7 @@ export default async function handler(req, res) {
 
   const [now, recent, artists, tracks] = await Promise.all([
     get('/me/player/currently-playing'),
-    get('/me/player/recently-played?limit=10'),
+    get('/me/player/recently-played?limit=50'),
     get(`/me/top/artists?time_range=${range}&limit=5`),
     get(`/me/top/tracks?time_range=${range}&limit=5`)
   ]);
