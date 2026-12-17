@@ -271,7 +271,7 @@ const ready=fetch('/content.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;
 
 // x,y = where the landmark sits in city.webp, in percent
 const S=[
- {id:'about',name:'Home',title:'About me',flav:'The apartment with the plants. The lights are on.',x:31,y:29},
+ {id:'about',name:'Home',title:'About me',flav:'The apartment with the plants. The lights are on.',x:31,y:29,img:'pics/home.webp',imgPos:'center 50%',imgAlt:'My balcony at dusk: plants, fairy lights and a lit room with a gaming PC, over the steaming city'},
  {id:'games',name:'Arcade',title:'Games',flav:'Purple neon, loud machines. Turn-based, mostly.',x:48,y:28},
  {id:'art',name:'Gallery',title:'Art I love',flav:'Big banners, dramatic lighting, even more dramatic hair.',x:78,y:31},
  {id:'watch',name:'Cinema',title:'Watchlist',flav:'The marquee is lit. Scores are final.',x:86,y:49},
@@ -321,7 +321,7 @@ let dir=0; // -1 = came from "previous", 1 = came from "next", for the slide-in
 function renderSec(id){
  const s=byId[id],i=S.findIndex(x=>x.id===id),prev=S[(i+S.length-1)%S.length]||S[S.length-1],next=S[(i+1)%S.length]||S[0];
  const bx=crop(s.x/100,1,3),by=crop(s.y/100,.3,3*941/1672);
- $('sheet').innerHTML=`<div class="banner" role="img" aria-label="Close-up of the ${esc(s.name.toLowerCase())}" style="background-position:${bx}% ${by}%"></div><div class="inner"><header><div><small>${s.n?`District ${s.n}, ${esc(s.name)}`:'Center of the city'}</small><h2>${esc(s.title)}</h2></div><p>${esc(s.flav)}</p></header>${BODY[id]()}
+ $('sheet').innerHTML=`<div class="banner" role="img" aria-label="${s.img?esc(s.imgAlt):`Close-up of the ${esc(s.name.toLowerCase())}`}" style="${s.img?`background-image:url('${esc(s.img)}');background-size:cover;background-position:${s.imgPos||'center'}`:`background-position:${bx}% ${by}%`}"></div><div class="inner"><header><div><small>${s.n?`District ${s.n}, ${esc(s.name)}`:'Center of the city'}</small><h2>${esc(s.title)}</h2></div><p>${esc(s.flav)}</p></header>${BODY[id]()}
   <nav class="foot" aria-label="More places"><a href="#${prev.id}">Previous: ${esc(prev.name)}</a><a href="#${next.id}">Next: ${esc(next.name)}</a></nav></div>`;
  for(const[el,t]of[[$('prev'),prev],[$('next'),next]]){el.href='#'+t.id;el.innerHTML=`<span>${el.id==='prev'?'Previous':'Next'}</span> ${esc(t.name)}`;el.title=`${el.id==='prev'?'Previous':'Next'}: ${t.name} (${el.id==='prev'?'left':'right'} arrow key)`}
  const sh=$('sheet');sh.classList.remove('inL','inR');if(dir){void sh.offsetWidth;sh.classList.add(dir<0?'inL':'inR')}dir=0;
