@@ -152,7 +152,7 @@ const moveBtns=(i,n)=>`<button class="btn small" data-act="up" data-i="${i}" ${i
 
 // the genres the site works out by itself, to preview and to copy from
 const AUTO={};
-const GKINDS=[['music','Music','Radio page','/api/music-genres?range=short_term',g=>({name:g.name,note:`Mostly ${g.topArtist}`})],['games','Games','Arcade page','/api/steam-genres',g=>({name:g.name,note:`Mostly ${g.topGame}`})]];
+const GKINDS=[['music','Music','Radio page','/api/music-genres?v=2&range=short_term',g=>({name:g.name,note:(g.names||[g.topArtist]).join(', ')+(g.artists>(g.names||[1]).length?'…':'')})],['games','Games','Arcade page','/api/steam-genres',g=>({name:g.name,note:`Mostly ${g.topGame}`})]];
 function loadAuto(){
  for(const [k,,,url,map] of GKINDS){
   if(AUTO[k])continue;AUTO[k]='loading';

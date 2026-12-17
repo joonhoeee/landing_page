@@ -67,8 +67,9 @@ export default async function handler(req, res) {
   artists.forEach((a, i) => {
     const name = found[i];
     if (!name) return;
-    const t = tally.get(name) || { name, score: 0, artists: 0, topArtist: a.name };
+    const t = tally.get(name) || { name, score: 0, artists: 0, topArtist: a.name, names: [] };
     t.score += artists.length - i; t.artists += 1;
+    if (t.names.length < 3) t.names.push(a.name); // top 3, in rank order
     tally.set(name, t);
   });
 
