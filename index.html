@@ -288,7 +288,29 @@ const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
 {
  const r=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
  let m='';for(let i=0;i<30;i++)m+=`<circle class="mote" cx="${r(i+80)*1600}" cy="${560+r(i+90)*340}" r="${1.2+r(i+11)*2}" fill="#9dffd0" style="animation-duration:${8+r(i+12)*10}s;animation-delay:-${r(i+13)*18}s"/>`;
- $('motes').innerHTML=m;
+ $('motes').innerHTML='<defs><radialGradient id="glow"><stop offset="0" stop-color="#eafff5"/><stop offset=".22" stop-color="#9dffd0"/><stop offset=".4" stop-color="#6ff2b4" stop-opacity=".35"/><stop offset="1" stop-color="#6ff2b4" stop-opacity="0"/></radialGradient></defs>'+m;
+}
+
+/* the cursor stirs up mako too: a trail when it moves, a small burst on click or tap */
+{
+ const box=$('motes'),calm=matchMedia('(prefers-reduced-motion:reduce)'),GAP=26,MAX=90;
+ let live=0,lx=null,ly=null;
+ const puff=(x,y,spread)=>{
+  const m=box.getScreenCTM();
+  if(!m||live>=MAX)return;
+  const p=new DOMPoint(x+(Math.random()-.5)*spread,y+(Math.random()-.5)*spread).matrixTransform(m.inverse());
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r',7+Math.random()*9);c.setAttribute('fill','url(#glow)');
+  box.append(c);live++;
+  const dx=(Math.random()-.5)*70,up=90+Math.random()*170;
+  c.animate([{transform:'translate(0,0)',opacity:0},{opacity:.95,offset:.12},{transform:`translate(${dx}px,${-up}px)`,opacity:0}],{duration:1800+Math.random()*1800,easing:'ease-out'}).onfinish=()=>{c.remove();live--};
+ };
+ addEventListener('pointermove',e=>{
+  if(calm.matches)return;
+  if(lx!==null&&Math.hypot(e.clientX-lx,e.clientY-ly)<GAP)return;
+  lx=e.clientX;ly=e.clientY;puff(lx,ly,14);
+ },{passive:true});
+ addEventListener('pointerdown',e=>{if(!calm.matches)for(let i=0;i<8;i++)puff(e.clientX,e.clientY,36)},{passive:true});
 }
 
 /* map pins and list */
