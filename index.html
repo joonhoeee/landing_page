@@ -314,13 +314,12 @@ async function loadMusic(p=period,refocus){
   h+=`<div class="periods" role="group" aria-label="Time range">${[['short_term','Last 4 weeks'],['medium_term','Last 6 months'],['long_term','Last year']].map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===p}">${l}</button>`).join('')}</div>`;
   h+=`<div class="mgrid"><div><h3 class="subh">Top artists</h3>${d.topArtists.length?`<ol class="rank">${d.topArtists.map(a=>`<li>${art(a.image,'th')}<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div>
    <div><h3 class="subh">Top songs</h3>${d.topTracks.length?`<ol class="rank t">${d.topTracks.map(t=>`<li><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}<small>${esc(t.artist)}</small></a></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div></div>`;
-  const G=d.topGenres||[];
-  if(G.length){const max=G[0].score||1;const cap=s=>s.replace(/(^|[\s-])\S/g,c=>c.toUpperCase());
-   h+=`<h3 class="subh">Top 5 genres</h3><ol class="genres">${G.map(g=>`<li><span class="gn">${esc(cap(g.name))}</span><span class="gbar"><i style="width:${Math.max(4,g.score/max*100)}%"></i></span><span class="gh">${esc(g.artists)} artist${g.artists>1?'s':''}</span><small>Mostly ${esc(g.topArtist)}</small></li>`).join('')}</ol><p class="hint">Worked out from the genres of my top ${esc(d.genresFrom)} artists in this time range. Higher-ranked artists count more.</p>`}
+  h+=`<div id="mgenres"></div>`;
   if(d.recent.length)h+=`<h3 class="subh">Recently played</h3><ul class="recent">${d.recent.map(t=>`<li>${art(t.image)}<div><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></div><time>${t.playedAt?ago(t.playedAt):''}</time></li>`).join('')}</ul>`;
   box.innerHTML=h;
   box.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>loadMusic(b.dataset.p,true)));
   if(refocus)box.querySelector(`[data-p="${p}"]`).focus();
+  loadMusicGenres(p);
  }catch(e){box.innerHTML=`<div class="slot">Music shows up here on the live site.</div>`}
 }
 
@@ -340,6 +339,20 @@ async function loadSteam(){
   box.innerHTML=h;
   loadGenres();
  }catch(e){box.innerHTML=`<div class="slot">Steam games show up here on the live site.</div>`}
+}
+
+/* top 5 music genres, from api/music-genres.js (Spotify artists, genres from Deezer) */
+const mgCache={};
+async function loadMusicGenres(p){
+ const box=$('mgenres');if(!box)return;
+ box.innerHTML=`<h3 class="subh">Top 5 genres</h3><div class="slot" style="min-height:60px">Sorting artists into genres…</div>`;
+ try{
+  const d=mgCache[p]=mgCache[p]||await fetch('/api/music-genres?range='+p).then(r=>{if(!r.ok)throw 0;return r.json()});
+  if(period!==p||!$('mgenres'))return;
+  const G=d.genres||[];if(!G.length){box.innerHTML='';return}
+  const max=G[0].score||1;
+  box.innerHTML=`<h3 class="subh">Top 5 genres</h3><ol class="genres">${G.map(g=>`<li><span class="gn">${esc(g.name)}</span><span class="gbar"><i style="width:${Math.max(4,g.score/max*100)}%"></i></span><span class="gh">${esc(g.artists)} artist${g.artists>1?'s':''}</span><small>Mostly ${esc(g.topArtist)}</small></li>`).join('')}</ol><p class="hint">Worked out from my top ${esc(d.basedOn)} artists in this time range, using Deezer's genre for each. Higher-ranked artists count more.</p>`;
+ }catch(e){box.innerHTML=''}
 }
 
 /* top 5 genres by hours, from api/steam-genres.js */
