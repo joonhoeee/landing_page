@@ -6,21 +6,31 @@ import { accessToken } from './_spotify.js';
 
 const RANGES = new Set(['short_term', 'medium_term', 'long_term']);
 const HOW_MANY = 30;
-const NAMES = { 'Films/Games': 'Film & game music', 'Rap/Hip Hop': 'Rap & hip hop' };
+// Deezer's genre list (api.deezer.com/genre), kept here so it is one less request
+const GENRES = { 132: 'Pop', 116: 'Rap & hip hop', 152: 'Rock', 113: 'Dance', 165: 'R&B', 85: 'Alternative', 106: 'Electro', 466: 'Folk', 144: 'Reggae', 129: 'Jazz', 98: 'Classical', 173: 'Film & game music', 464: 'Metal', 169: 'Soul & funk', 2: 'African music', 16: 'Asian music', 153: 'Blues', 75: 'Brazilian music', 81: 'Indian music', 95: 'Kids', 197: 'Latin music' };
 
-const json = (url, opts) => fetch(url, { ...opts, signal: AbortSignal.timeout(8000) }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+// Deezer says "too many requests" inside a normal-looking answer (error code 4): wait and try again
+async function deezer(path) {
+  for (let tries = 0; tries < 4; tries++) {
+    const d = await fetch('https://api.deezer.com' + path, { signal: AbortSignal.timeout(8000) }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (d && !d.error) return d;
+    if (d?.error?.code !== 4 && d !== null) return null; // a real "not found", no point retrying
+    await new Promise(ok => setTimeout(ok, 1200 * (tries + 1)));
+  }
+  return null;
+}
 
-async function deezerGenre(name, genreNames) {
-  const found = await json(`https://api.deezer.com/search/artist?q=${encodeURIComponent(name)}&limit=5`);
+async function deezerGenre(name) {
+  const found = await deezer(`/search/artist?q=${encodeURIComponent(name)}&limit=5`);
   const list = found?.data || [];
   const want = name.toLowerCase();
   const artist = list.filter(a => a.name.toLowerCase() === want).sort((a, b) => (b.nb_fan || 0) - (a.nb_fan || 0))[0] || list[0];
   if (!artist) return null;
-  const albums = await json(`https://api.deezer.com/artist/${artist.id}/albums?limit=15`);
+  const albums = await deezer(`/artist/${artist.id}/albums?limit=15`);
   const count = new Map();
-  for (const a of albums?.data || []) if (genreNames[a.genre_id]) count.set(a.genre_id, (count.get(a.genre_id) || 0) + 1);
+  for (const a of albums?.data || []) if (GENRES[a.genre_id]) count.set(a.genre_id, (count.get(a.genre_id) || 0) + 1);
   const best = [...count].sort((a, b) => b[1] - a[1])[0];
-  return best ? genreNames[best[0]] : null;
+  return best ? GENRES[best[0]] : null;
 }
 
 // run at most n lookups at once, to stay inside Deezer's limits
@@ -47,14 +57,12 @@ export default async function handler(req, res) {
   }
   if (!top) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: why || 'Spotify did not answer' }); }
   const artists = top.items || [];
-  const g = await json('https://api.deezer.com/genre');
-  const genreNames = Object.fromEntries((g?.data || []).filter(x => x.id > 0).map(x => [x.id, NAMES[x.name] || x.name]));
-  if (!artists.length || !Object.keys(genreNames).length) {
+  if (!artists.length) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ range, genres: [], basedOn: 0, matched: 0 });
   }
 
-  const found = await pool(artists, 6, a => deezerGenre(a.name, genreNames));
+  const found = await pool(artists, 4, a => deezerGenre(a.name));
   const tally = new Map();
   artists.forEach((a, i) => {
     const name = found[i];
@@ -64,11 +72,13 @@ export default async function handler(req, res) {
     tally.set(name, t);
   });
 
-  res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800');
+  // if Deezer was too busy to answer for most artists, don't keep this result for a day
+  const matched = found.filter(Boolean).length;
+  res.setHeader('Cache-Control', matched >= artists.length / 2 ? 's-maxage=86400, stale-while-revalidate=604800' : 'no-store');
   return res.status(200).json({
     range,
     genres: [...tally.values()].sort((a, b) => b.score - a.score).slice(0, 5),
     basedOn: artists.length,
-    matched: found.filter(Boolean).length
+    matched
   });
 }
