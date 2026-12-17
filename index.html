@@ -130,19 +130,28 @@ body:not(.t) #bg{filter:brightness(.32) saturate(.8) blur(3px);transform:scale(1
 .periods button:hover{border-color:var(--mako)}
 .periods button[aria-pressed=true]{background:linear-gradient(90deg,#6ff2b440,#6ff2b410);border-color:var(--mako)}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 28px}
+#player:not(:empty){margin:0 0 14px}
+#player iframe{display:block;width:100%;height:152px;border:0;border-radius:12px;background:#0f1418}
+.play{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--mako);background:#0f1418;color:var(--mako);font-size:14px;line-height:1;cursor:pointer;padding:0 0 0 2px}
+.play:hover,.play:focus-visible{background:var(--mako);color:#0f1418}
 .rank{list-style:none;margin:0;padding:0;counter-reset:r;display:grid;gap:4px}
-.rank li{counter-increment:r;display:grid;grid-template-columns:1.4em 48px minmax(0,1fr);align-items:center;gap:4px 12px;padding:8px 12px;background:#0f1418a0}
+.rank li{counter-increment:r;display:grid;grid-template-columns:1.4em 48px minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:8px 12px;background:#0f1418a0}
 .rank li::before{content:counter(r);font:700 22px "Saira Condensed",sans-serif;color:var(--amber)}
 .rank li:first-child{background:linear-gradient(90deg,#6ff2b41f,#0f1418a0);box-shadow:inset 3px 0 var(--mako)}
 .rank .th{width:48px;height:48px;object-fit:cover}
-.rank.t li{grid-template-columns:1.4em minmax(0,1fr);min-height:64px}
+.rank.t li{grid-template-columns:1.4em minmax(0,1fr) auto;min-height:64px}
 .rank a{color:var(--ink);text-decoration:none;font-weight:600}
 .rank a:hover{color:var(--mako)}
 .rank small{display:block;color:var(--muted);font-size:14px;font-weight:400}
 .pl{font:600 18px "Saira Condensed",sans-serif;color:var(--amber)}
 .rank .gbar{grid-column:2/-1;height:6px}
 .recent{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:6px}
-.recent li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 12px 6px 6px;background:#0f1418a0}
+.recent li{display:block}
+.recent li>button,.recent li>.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;height:100%;padding:6px 12px 6px 6px;background:#0f1418a0;border:1px solid transparent;color:var(--ink);font:inherit;text-align:left}
+.recent li>button{cursor:pointer}
+.recent li>button:hover,.recent li>button:focus-visible{border-color:var(--mako);background:#1c2a22}
+.recent li>button.on{border-color:var(--mako);box-shadow:inset 3px 0 var(--mako)}
+.recent i{font-style:normal;color:var(--mako);font-size:14px}
 .recent img,.recent .noart{width:52px;height:52px;object-fit:cover}
 .recent b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recent span,.recent time{color:var(--muted);font-size:14px}
@@ -281,7 +290,7 @@ const BODY={
  art:()=>cards(ART,'piece of art','ART')+(ART.length<3?`<div class="cards" style="margin-top:14px">${[1,2].map(()=>`<div class="slot">Add an artwork you love</div>`).join('')}</div>`:''),
  watch:()=>cards(WATCH,'show or anime','WATCH'),
  read:()=>cards(READ,'book','READ'),
- listen:()=>`<div id="music" aria-live="polite"><div class="slot">Tuning in…</div></div>`+(LISTEN.length?`<h3 class="subh">All-time favorites</h3>`+cards(LISTEN,'song','LISTEN'):''),
+ listen:()=>`<div id="player"></div><div id="music" aria-live="polite"><div class="slot">Tuning in…</div></div>`+(LISTEN.length?`<h3 class="subh">All-time favorites</h3>`+cards(LISTEN,'song','LISTEN'):''),
  photos:()=>PHOTOS.length?`<div class="photos">${PHOTOS.filter(p=>safePic(p.src)).map(p=>`<img src="${esc(p.src)}" alt="${esc(p.alt||'')}">`).join('')}</div>`:`<div class="photos">${[1,2,3,4].map(()=>`<div class="slot">Photo slot</div>`).join('')}</div><p class="hint">No photos yet.</p>`,
  contact:()=>`<p>Slow to reply, but I read everything.</p><div class="links">${LINKS.map(([k,v,u])=>`<div><span>${esc(k)}</span><span>${u?`<a href="${esc(u)}"${u.startsWith('http')?' target="_blank" rel="noopener"':''}>${esc(v)}</a>`:v?esc(v):''}</span></div>`).join('')}</div>`,
  reactor:()=>`<p>It hums. It glows. It is probably fine.</p><button id="poke">Poke the reactor</button><div id="readout" aria-live="polite">Reactor idle.</div>`
@@ -305,6 +314,14 @@ function renderSec(id){
 /* live music from Spotify, from api/music.js on Vercel */
 const musicCache={};let period='short_term';
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} days ago`};
+/* Spotify player: visitors hear 30-second previews, or whole songs if they're logged in to Spotify in that browser */
+const embed=u=>{const m=/^https:\/\/open\.spotify\.com\/(track|artist|album|playlist)\/([A-Za-z0-9]+)/.exec(u||'');return m?`https://open.spotify.com/embed/${m[1]}/${m[2]}?theme=0`:null};
+const playBtn=(u,name)=>embed(u)?`<button class="play" data-play="${esc(u)}" aria-label="Play ${esc(name)}" title="Play here">▶</button>`:'';
+function play(u,go){const box=$('player'),src=embed(u);if(!box||!src)return;
+ document.querySelectorAll('.recent [data-play]').forEach(b=>b.classList.toggle('on',b.dataset.play===u));
+ const f=box.querySelector('iframe');if(f){if(f.src!==src)f.src=src;f.dataset.u=u}
+ else box.innerHTML=`<iframe title="Spotify player" data-u="${esc(u)}" src="${src}" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+ if(go)box.scrollIntoView({behavior:'smooth',block:'nearest'})}
 const art=(src,cls)=>src?`<img class="${cls||''}" src="${esc(src)}" alt="" loading="lazy">`:`<span class="noart ${cls||''}"></span>`;
 async function loadMusic(p=period,refocus){
  period=p;const box=$('music');if(!box)return;
@@ -312,13 +329,16 @@ async function loadMusic(p=period,refocus){
   const d=musicCache[p]=musicCache[p]||await fetch('/api/music?range='+p).then(r=>{if(!r.ok)throw 0;return r.json()});
   const last=d.nowPlaying||d.recent[0];let h='';
   if(last)h+=`<a class="np" href="${esc(last.url)}" target="_blank" rel="noopener">${art(last.image)}<div><small>${d.nowPlaying?'Listening right now':'Last played'+(last.playedAt?', '+ago(last.playedAt):'')}</small><b>${esc(last.name)}</b><span>${esc(last.artist)}</span></div></a>`;
+
   h+=`<div class="periods" role="group" aria-label="Time range">${[['short_term','Last 4 weeks'],['medium_term','Last 6 months'],['long_term','Last year']].map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===p}">${l}</button>`).join('')}</div>`;
-  h+=`<div class="mgrid"><div><h3 class="subh">Top artists</h3>${d.topArtists.length?`<ol class="rank">${d.topArtists.map(a=>`<li>${art(a.image,'th')}<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div>
-   <div><h3 class="subh">Top songs</h3>${d.topTracks.length?`<ol class="rank t">${d.topTracks.map(t=>`<li><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}<small>${esc(t.artist)}</small></a></li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div></div>`;
+  h+=`<div class="mgrid"><div><h3 class="subh">Top artists</h3>${d.topArtists.length?`<ol class="rank">${d.topArtists.map(a=>`<li>${art(a.image,'th')}<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a>${playBtn(a.url,a.name)}</li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div>
+   <div><h3 class="subh">Top songs</h3>${d.topTracks.length?`<ol class="rank t">${d.topTracks.map(t=>`<li><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}<small>${esc(t.artist)}</small></a>${playBtn(t.url,t.name)}</li>`).join('')}</ol>`:`<div class="slot">No plays in this range.</div>`}</div></div>`;
   h+=`<div id="mgenres"></div>`;
-  if(d.recent.length)h+=`<h3 class="subh">Recently played</h3><ul class="recent">${d.recent.map(t=>`<li>${art(t.image)}<div><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></div><time>${t.playedAt?ago(t.playedAt):''}</time></li>`).join('')}</ul>`;
+  if(d.recent.length)h+=`<h3 class="subh">Recently played</h3><ul class="recent">${d.recent.map(t=>embed(t.url)?`<li><button type="button" data-play="${esc(t.url)}" aria-label="Play ${esc(t.name)} by ${esc(t.artist)}">${art(t.image)}<div><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></div><time>${t.playedAt?ago(t.playedAt):''}</time><i aria-hidden="true">▶</i></button></li>`:`<li><div class="row">${art(t.image)}<div><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></div><time>${t.playedAt?ago(t.playedAt):''}</time></div></li>`).join('')}</ul>`;
   box.innerHTML=h;
   box.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>loadMusic(b.dataset.p,true)));
+  box.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.play,true)));
+  if(last)play(document.querySelector('#player iframe')?.dataset.u||last.url);
   if(refocus)box.querySelector(`[data-p="${p}"]`).focus();
   loadMusicGenres(p);
  }catch(e){box.innerHTML=`<div class="slot">Music shows up here on the live site.</div>`}
