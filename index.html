@@ -348,6 +348,7 @@ const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
  const GLOW=['255,190,105','225,240,235','125,255,200','255,90,215','90,225,255','255,60,50'].map(c=>blob(c,.25));
  const lamps=[];
  for(let i=0;i<RAW.length;i+=5){
+  if(RAW[i+4]&&RAW[i]>800&&RAW[i]<1215&&RAW[i+1]<590)continue; // the main reactor never flickers, see drawCore
   const m=Math.random();
   lamps.push({x:RAW[i],y:RAW[i+1],rx:RAW[i+2],ry:RAW[i+3],c:RAW[i+4],kind:m<.16?'faulty':m<.42?'switch':'shimmer',ph:Math.random()*60,len:9+Math.random()*16});
  }
@@ -355,7 +356,7 @@ const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
  const add=(kind,c,...l)=>l.forEach(([x,y,rx,ry],i)=>lamps.push({x,y,rx,ry,c,kind,i,ph:Math.random()*60,len:7+Math.random()*5}));
  add('neon',3,[763,268,11,13],[858,268,9,13]);add('faulty',3,[783,272,10,12]);add('neon',4,[742,266,12,12],[826,284,16,20],[880,268,8,11]);
  add('chase',0,...Array.from({length:10},(_,i)=>[1382+i*12.7,458+i*2.8,9,10]));
- add('beacon',5,[865,432,9,9]);add('breathe',5,[680,604,20,18]);add('breathe',2,[1022,265,60,60],[1010,420,45,28],[1033,150,16,18]);
+ add('beacon',5,[865,432,9,9]);add('breathe',5,[680,604,20,18]);
  // the sky: the painted clouds slide sideways, fastest at the top and still at the horizon.
  // Two copies half a cycle apart fade into each other, so the drift never jumps
  const SKY=196,PAD=50,DRIFT=64,CYCLE=26,SUN=[284,190];
@@ -410,10 +411,44 @@ const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
   // its light glinting on the water
   for(let i=0;i<9;i++){const v=Math.sin(t*(1.1+i*.17)+i*2.4);if(v>0){g.globalAlpha=v*.5;g.drawImage(CORE_SUN,188+i*11+Math.sin(i*5)*4,214+(i%3)*4,20,4)}}
  };
+ // the main reactor: a steady burning core.
+ // Its own painted lights are sorted into LAYERS by how far along the flow they sit (in through the side pipes and up
+ // the shaft, then up the tower). Lighting the layers in turn makes the energy run upwards without any flicker
+ const CX=800,CY=10,CW=416,CH=580,LAYERS=8,WAVE=150;
+ let core=null;
+ const makeCore=()=>{
+  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d',{willReadFrequently:true})]};
+  const[,k]=mk(CW,CH);k.drawImage(pic,CX,CY,CW,CH,0,0,CW,CH);
+  const d=k.getImageData(0,0,CW,CH).data,out=Array.from({length:LAYERS},()=>k.createImageData(CW,CH));
+  const inside=(x,y)=>y<232?x>955&&x<1104:y<340?x>938&&x<1118:y<402?!(x<900&&y<352):y<460?x>930&&x<1110:(x>996&&x<1036)||Math.abs(x-(1000-(y-465)*.655))<13;
+  for(let y=0,i=0;y<CH;y++)for(let x=0;x<CW;x++,i+=4){
+   const X=x+CX,Y=y+CY,R=d[i],G=d[i+1],B=d[i+2];
+   if(G<R+8||!inside(X,Y))continue;
+   const b=Math.max(0,Math.min(1,(G-82)/150));if(!b)continue;
+   const run=460-Y-Math.max(0,940-X,X-1110),f=((run/WAVE%1+1)%1)*LAYERS,a=f|0,m=f-a;
+   for(const[n,w]of[[a,1-m],[(a+1)%LAYERS,m]]){const o=out[n].data;o[i]=50+90*b;o[i+1]=235;o[i+2]=160+30*b;o[i+3]=255*b*w}
+  }
+  core=out.map(im=>{
+   const[a,ka]=mk(CW,CH),[s1,k1]=mk(CW/8,CH/8),[c,kc]=mk(CW,CH);
+   ka.putImageData(im,0,0);k1.drawImage(a,0,0,CW/8,CH/8);
+   kc.globalCompositeOperation='lighter';kc.globalAlpha=.5;kc.drawImage(a,0,0);kc.globalAlpha=.9;kc.drawImage(s1,0,0,CW,CH); // sharp light plus its bloom
+   return c;
+  });
+ };
+ const drawCore=(t,z,ox)=>{
+  if(!core)return;
+  g.setTransform(z,0,0,z,ox,0);g.globalCompositeOperation='lighter';
+  const swell=.5+.5*Math.sin(t*1.1),glow=(x,y,w,h,a)=>{g.globalAlpha=a;g.drawImage(GLOW[2],x-w,y-h,w*2,h*2)};
+  glow(1020,290,250,330,.17+.04*swell);glow(1016,325,120,90,.2+.05*swell);
+  core.forEach((c,i)=>{const w=.5+.5*Math.cos((i/LAYERS-t*.5)*6.283);g.globalAlpha=.34+.06*swell+.42*w*w;g.drawImage(c,CX,CY)});
+  // the burning heart, the base and the neck
+  glow(1018,318,62,26,.3+.07*swell);glow(1012,421,44,18,.28+.07*swell);glow(1033,150,24,24,.25+.06*swell);
+  g.globalCompositeOperation='source-over';
+ };
  // each lamp's switched-off look: the picture itself with its bright pixels turned down, fading out at the edge
  const pic=new Image();
  pic.onload=()=>{
-  makeSky();
+  makeSky();makeCore();
   for(const l of lamps){
    const w=Math.ceil(l.rx*1.7+2),h=Math.ceil(l.ry*1.7+2),c=document.createElement('canvas');c.width=w*2;c.height=h*2;
    const k=c.getContext('2d',{willReadFrequently:true});k.drawImage(pic,l.x-w,l.y-h,w*2,h*2,0,0,w*2,h*2);
@@ -459,7 +494,7 @@ const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
   slow=Math.max(0,slow+(dt>.026?1:-1));if(slow>90&&ease>.6){ease-=.2;slow=0;size()} // struggling device: draw with less detail
   const z=Math.max(W/IW,H/IH)*Q,ox=(W*Q-IW*z)/2;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
-  drawSky(now/1000,z,ox);drawLamps(now/1000,z,ox);
+  drawSky(now/1000,z,ox);drawLamps(now/1000,z,ox);drawCore(now/1000,z,ox);
   for(const p of puffs){
    const v=p.v0;p.t+=dt/v.life*p.v;if(p.t>=1){p.t%=1;fresh(p)}
    const t=p.t,sway=Math.sin(now/2600+t*7+v.x)*t;
