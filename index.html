@@ -401,7 +401,7 @@ const byId=Object.fromEntries(ALL.map((s,i)=>[s.id,{...s,n:s===CORE?0:i+1}]));
   for(const[dir,al]of[[1,.3],[-1,.24]]){
    g.globalAlpha=al*(.75+.25*Math.sin(t*.7+dir));g.setTransform(z,0,0,z,ox+SUN[0]*z,SUN[1]*z);g.rotate(dir*t*.035);g.drawImage(rays,-256,-256);
   }
-  g.restore();
+  g.restore();g.globalCompositeOperation='source-over'; // restore() brings back the rubbing-out mode, so switch to painting again
   // the sun breathes, with a little heat shimmer
   g.setTransform(z,0,0,z,ox,0);
   const p=.5+.5*Math.sin(t*.8),j=Math.sin(t*7.3)*.5+Math.sin(t*11.9)*.5;
